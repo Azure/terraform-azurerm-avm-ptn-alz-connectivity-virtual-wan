@@ -199,8 +199,8 @@ Default:
 
 ```json
 [
-  "uksouth",
-  "ukwest"
+  "westeurope",
+  "northeurope"
 ]
 ```
 
