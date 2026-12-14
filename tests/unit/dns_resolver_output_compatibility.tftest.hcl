@@ -5,11 +5,13 @@ mock_provider "azapi" {
     }
   }
 }
+
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {
     defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
   }
 }
+
 mock_provider "random" {}
 
 override_module {
@@ -150,6 +152,11 @@ run "legacy_output_values_are_available_in_plan" {
     )
     error_message = "Resolver resource outputs must keep the legacy attribute sets and unset timeout blocks."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "legacy_configured_fields_known_on_fresh_plan" {
@@ -162,6 +169,11 @@ run "legacy_configured_fields_known_on_fresh_plan" {
       output.private_dns_resolver_resources.hub.outbound_endpoints.primary.subnet_id == "${module.virtual_network_side_car["hub"].resource_id}/subnets/outbound"
     )
     error_message = "Configured legacy endpoint values must be known on a fresh plan."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -224,6 +236,11 @@ run "legacy_resource_tags_and_outputs_with_real_child" {
     )
     error_message = "The real child output must project configured endpoint IDs and actual inbound IPs."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "legacy_fields_remain_available_after_apply" {
@@ -237,5 +254,10 @@ run "legacy_fields_remain_available_after_apply" {
       output.private_dns_resolver_resources.hub.forwarding_rulesets["primary-ruleset-primary-default"].private_dns_resolver_outbound_endpoint_ids == tolist(["/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/dnsResolvers/resolver/outboundEndpoints/outbound"])
     )
     error_message = "Legacy configured fields and existing outbound endpoint IDs must remain available during later plans."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }

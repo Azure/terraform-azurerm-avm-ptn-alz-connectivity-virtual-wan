@@ -133,6 +133,11 @@ run "private_dns_auto_registration" {
     )
     error_message = "The sidecar must have its auto-registration zone and virtual network link."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "custom_subnet_contract" {
