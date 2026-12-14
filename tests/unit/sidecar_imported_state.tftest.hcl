@@ -171,9 +171,11 @@ run "unrelated_tag_plan" {
     condition = (
       !can(module.virtual_network_side_car["hub1"].resource.body.properties.subnets) &&
       !can(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings) &&
+      module.virtual_network_side_car["hub1"].resource_id == run.seed_imported_sidecar_state.virtual_network_resource_id &&
+      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id &&
       module.virtual_network_side_car["hub1"].resource.tags.regression == "after-import"
     )
-    error_message = "A later tag plan must omit child collections and update the tag."
+    error_message = "A later tag plan must omit child collections, preserve resource identities, and update the tag."
   }
   providers = {
     azapi   = azapi
@@ -220,9 +222,11 @@ run "second_plan_is_idempotent" {
     condition = (
       !can(module.virtual_network_side_car["hub1"].resource.body.properties.subnets) &&
       !can(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings) &&
-      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id
+      module.virtual_network_side_car["hub1"].resource_id == run.seed_imported_sidecar_state.virtual_network_resource_id &&
+      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id &&
+      module.virtual_network_side_car["hub1"].resource.tags.regression == "after-import"
     )
-    error_message = "Subsequent plans must omit child collections and preserve the separately managed subnet identity."
+    error_message = "Subsequent plans must omit child collections and preserve resource identities and tags."
   }
   providers = {
     azapi   = azapi
