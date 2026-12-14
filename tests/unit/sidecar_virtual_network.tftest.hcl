@@ -97,6 +97,44 @@ run "default_sidecar" {
   }
 }
 
+run "private_dns_auto_registration" {
+  command = plan
+
+  variables {
+    enable_telemetry = true
+    location         = "eastus"
+    virtual_hubs = {
+      hub1 = merge(var.virtual_hubs.hub1, {
+        enabled_resources = merge(var.virtual_hubs.hub1.enabled_resources, {
+          private_dns_zones = true
+        })
+      })
+    }
+  }
+
+  override_module {
+    target = module.private_dns_zones["hub1"]
+    outputs = {
+      private_link_private_dns_zones_map = {}
+    }
+  }
+
+  override_resource {
+    target = module.private_dns_zone_auto_registration["hub1"].azapi_resource.private_dns_zone
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/privateDnsZones/eastus.azure.local"
+    }
+  }
+
+  assert {
+    condition = (
+      module.private_dns_zone_auto_registration["hub1"].name == "eastus.azure.local" &&
+      contains(keys(module.private_dns_zone_auto_registration["hub1"].virtual_network_link_outputs), "auto_registration")
+    )
+    error_message = "The sidecar must have its auto-registration zone and virtual network link."
+  }
+}
+
 run "custom_subnet_contract" {
   command = apply
 

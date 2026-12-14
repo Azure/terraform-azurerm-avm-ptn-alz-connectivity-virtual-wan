@@ -26,19 +26,19 @@ module "config" {
   source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v12.0.0"
 
   custom_replacements             = var.custom_replacements
-  connectivity_resource_groups    = var.connectivity_resource_groups
-  connectivity_tags               = var.connectivity_tags
-  management_group_settings       = var.management_group_settings
-  management_resource_settings    = var.management_resource_settings
   starter_locations               = var.starter_locations
   subscription_id_connectivity    = data.azurerm_client_config.current.subscription_id
   subscription_id_identity        = data.azurerm_client_config.current.subscription_id
   subscription_id_management      = data.azurerm_client_config.current.subscription_id
   subscription_id_security        = data.azurerm_client_config.current.subscription_id
+  connectivity_resource_groups    = var.connectivity_resource_groups
+  connectivity_tags               = var.connectivity_tags
+  management_group_settings       = var.management_group_settings
+  management_resource_settings    = var.management_resource_settings
+  root_parent_management_group_id = ""
   tags                            = var.tags
   virtual_hubs                    = var.virtual_wan_virtual_hubs
   virtual_wan_settings            = var.virtual_wan_settings
-  root_parent_management_group_id = ""
 }
 
 module "resource_groups" {
