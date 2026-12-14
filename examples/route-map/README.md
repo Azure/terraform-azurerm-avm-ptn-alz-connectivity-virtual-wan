@@ -6,7 +6,7 @@ Deploys a Virtual WAN with a single hub and creates three route maps demonstrati
 
 ```hcl
 terraform {
-  required_version = "~> 1.9"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azurerm = {
@@ -142,7 +142,7 @@ locals {
 
 module "resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version = "0.2.0"
+  version = "0.5.0"
 
   location         = local.resource_group.location
   name             = local.resource_group.name
@@ -211,7 +211,7 @@ module "vwan" {
 
 The following requirements are needed by this module:
 
-- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.9)
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
 - <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.21)
 
@@ -274,7 +274,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-resources-resourcegroup/azurerm
 
-Version: 0.2.0
+Version: 0.5.0
 
 ### <a name="module_vwan"></a> [vwan](#module\_vwan)
 

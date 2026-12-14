@@ -1,5 +1,3 @@
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 mock_provider "azurerm" {
@@ -104,7 +102,6 @@ run "root_to_real_customer_leaf" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -121,7 +118,6 @@ run "zero_hubs_keep_null_contract" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -148,13 +144,18 @@ run "disabled_firewall_keep_empty_contract" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
 
 run "base_policy_id_survives_customer_path" {
   command = apply
+  override_resource {
+    target = module.firewall_policy["hub"].azapi_resource.this
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/firewallPolicies/policy-test"
+    }
+  }
   variables {
     virtual_hubs = {
       hub = {
@@ -181,7 +182,7 @@ run "base_policy_id_survives_customer_path" {
     }
   }
   assert {
-    condition     = module.firewall_policy["hub"].resource.base_policy_id == var.virtual_hubs["hub"].firewall_policy.base_policy_id
+    condition     = module.firewall_policy["hub"].resource.body.properties.basePolicy.id == var.virtual_hubs["hub"].firewall_policy.base_policy_id
     error_message = "The real firewall-policy module must still receive base_policy_id unchanged."
   }
   assert {
@@ -191,7 +192,6 @@ run "base_policy_id_survives_customer_path" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

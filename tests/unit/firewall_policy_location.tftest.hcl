@@ -11,8 +11,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -132,7 +130,6 @@ run "firewall_policy_location_contract" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

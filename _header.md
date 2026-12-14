@@ -4,6 +4,8 @@ This module deploys a virtual WAN topology aligned to the Azure Landing Zones (A
 
 This module is leveraged by the [Azure Landing Zones IaC Accelerator](https://aka.ms/alz), head over there to learn more. It is part of the Azure Verified Modules for Platform Landing Zone (ALZ) set of modules.
 
+This module requires Terraform 1.12 or later.
+
 ## Customer-owned secured-hub public IPs
 
 Configure `virtual_hubs[hub_key].firewall.ip_configurations` to attach caller-owned public IPs. For example, add this firewall configuration to a hub entry:

@@ -1,11 +1,10 @@
 module "firewall_policy" {
   source   = "Azure/avm-res-network-firewallpolicy/azurerm"
-  version  = "0.3.3"
+  version  = "0.4.0"
   for_each = local.firewall_policies
 
   location                                          = each.value.location
   name                                              = each.value.name
-  resource_group_name                               = each.value.resource_group_name
   enable_telemetry                                  = var.enable_telemetry
   firewall_policy_auto_learn_private_ranges_enabled = each.value.auto_learn_private_ranges_enabled
   firewall_policy_base_policy_id                    = each.value.base_policy_id
@@ -21,6 +20,7 @@ module "firewall_policy" {
   firewall_policy_threat_intelligence_mode          = each.value.threat_intelligence_mode
   firewall_policy_timeouts                          = var.timeouts
   firewall_policy_tls_certificate                   = each.value.tls_certificate
+  resource_group_name                               = each.value.resource_group_name
   tags                                              = each.value.tags
 }
 
@@ -70,7 +70,7 @@ moved {
 
 module "virtual_network_side_car" {
   source   = "Azure/avm-res-network-virtualnetwork/azurerm"
-  version  = "0.22.2"
+  version  = "0.23.0"
   for_each = local.sidecar_virtual_networks
 
   location             = each.value.location
@@ -88,24 +88,41 @@ module "virtual_network_side_car" {
 
 module "dns_resolver" {
   source   = "Azure/avm-res-network-dnsresolver/azurerm"
-  version  = "0.7.3"
+  version  = "0.9.0"
   for_each = local.private_dns_resolver
 
   location                    = each.value.location
   name                        = each.value.name
-  resource_group_name         = each.value.resource_group_name
+  parent_id                   = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
   virtual_network_resource_id = module.virtual_network_side_car[each.key].resource_id
   enable_telemetry            = var.enable_telemetry
-  inbound_endpoints           = each.value.inbound_endpoints
-  outbound_endpoints          = each.value.outbound_endpoints
-  tags                        = each.value.tags
+  inbound_endpoints = {
+    for key, endpoint in each.value.inbound_endpoints : key => merge(endpoint, {
+      tags                   = null
+      merge_with_module_tags = true
+    })
+  }
+  outbound_endpoints = {
+    for key, endpoint in each.value.outbound_endpoints : key => merge(endpoint, {
+      tags                   = null
+      merge_with_module_tags = true
+      forwarding_ruleset = endpoint.forwarding_ruleset == null ? null : {
+        for ruleset_key, ruleset in endpoint.forwarding_ruleset : ruleset_key => merge(ruleset, {
+          tags                              = null
+          merge_with_module_tags            = true
+          additional_outbound_endpoint_link = null
+        })
+      }
+    })
+  }
+  tags = each.value.tags
 
   depends_on = [module.virtual_network_side_car]
 }
 
 module "private_dns_zones" {
   source   = "Azure/avm-ptn-network-private-link-private-dns-zones/azurerm"
-  version  = "0.23.2"
+  version  = "0.23.3"
   for_each = local.private_dns_zones
 
   location                                                   = each.value.location
@@ -128,7 +145,7 @@ module "private_dns_zones" {
 
 module "private_dns_zone_auto_registration" {
   source   = "Azure/avm-res-network-privatednszone/azurerm"
-  version  = "0.4.3"
+  version  = "0.6.0"
   for_each = local.private_dns_zones_auto_registration
 
   domain_name           = each.value.domain_name
@@ -140,24 +157,24 @@ module "private_dns_zone_auto_registration" {
 
 module "ddos_protection_plan" {
   source  = "Azure/avm-res-network-ddosprotectionplan/azurerm"
-  version = "0.3.0"
+  version = "0.4.0"
   count   = local.ddos_protection_plan_enabled ? 1 : 0
 
-  location            = local.ddos_protection_plan.location
-  name                = local.ddos_protection_plan.name
-  resource_group_name = local.ddos_protection_plan.resource_group_name
-  enable_telemetry    = var.enable_telemetry
-  tags                = local.ddos_protection_plan.tags
+  location         = local.ddos_protection_plan.location
+  name             = local.ddos_protection_plan.name
+  parent_id        = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${local.ddos_protection_plan.resource_group_name}"
+  enable_telemetry = var.enable_telemetry
+  tags             = local.ddos_protection_plan.tags
 }
 
 module "bastion_public_ip" {
   source   = "Azure/avm-res-network-publicipaddress/azurerm"
-  version  = "0.2.0"
+  version  = "0.3.0"
   for_each = local.bastion_host_public_ips
 
   location                = each.value.location
   name                    = each.value.name
-  resource_group_name     = each.value.resource_group_name
+  parent_id               = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
   allocation_method       = each.value.public_ip_settings.allocation_method
   ddos_protection_mode    = each.value.public_ip_settings.ddos_protection_mode
   ddos_protection_plan_id = each.value.public_ip_settings.ddos_protection_plan_id
@@ -177,12 +194,12 @@ module "bastion_public_ip" {
 
 module "bastion_host" {
   source   = "Azure/avm-res-network-bastionhost/azurerm"
-  version  = "0.6.0"
+  version  = "0.10.0"
   for_each = local.bastion_hosts
 
   location               = each.value.location
   name                   = each.value.name
-  resource_group_name    = each.value.resource_group_name
+  parent_id              = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
   copy_paste_enabled     = each.value.bastion_settings.copy_paste_enabled
   enable_telemetry       = var.enable_telemetry
   file_copy_enabled      = each.value.bastion_settings.file_copy_enabled
@@ -212,3 +229,5 @@ module "route_map" {
   rules                           = each.value.rules
   timeouts                        = var.timeouts
 }
+
+data "azurerm_client_config" "current" {}

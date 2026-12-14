@@ -23,8 +23,6 @@ mock_provider "azurerm" {
   }
 }
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -95,7 +93,6 @@ run "default_sidecar" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -168,7 +165,6 @@ run "custom_subnet_contract" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -208,7 +204,6 @@ run "subnet_ignore_body_changes_passthrough" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -249,7 +244,6 @@ run "module_level_ignore_body_changes" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -269,7 +263,6 @@ run "ignore_body_changes_rejects_empty_path" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -316,6 +309,13 @@ run "generated_dns_and_bastion_subnets" {
     }
   }
 
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   assert {
     condition = (
       toset(keys(module.virtual_network_side_car["hub1"].subnets)) == toset(["bastion", "dns_resolver"]) &&
@@ -345,7 +345,6 @@ run "generated_dns_and_bastion_subnets" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -388,7 +387,6 @@ run "multiple_sidecars" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -414,7 +412,6 @@ run "sidecar_disabled" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

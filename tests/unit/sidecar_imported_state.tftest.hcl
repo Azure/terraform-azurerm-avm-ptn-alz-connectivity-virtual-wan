@@ -34,8 +34,6 @@ mock_provider "azurerm" {
   }
 }
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -141,7 +139,6 @@ run "first_post_import_plan" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -152,7 +149,6 @@ run "apply_candidate" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -182,7 +178,6 @@ run "unrelated_tag_plan" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -203,7 +198,6 @@ run "apply_tag_update" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -233,7 +227,6 @@ run "second_plan_is_idempotent" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
