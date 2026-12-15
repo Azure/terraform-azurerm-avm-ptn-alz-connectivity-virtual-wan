@@ -1,5 +1,5 @@
 terraform {
-  required_version = "~> 1.9"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azapi = {
@@ -48,7 +48,7 @@ locals {
 
 module "resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version = "0.2.0"
+  version = "0.5.0"
 
   location         = local.location
   name             = local.resource_group_name

@@ -11,8 +11,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -83,7 +81,6 @@ run "root_input_retains_dpd_timeout_seconds" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

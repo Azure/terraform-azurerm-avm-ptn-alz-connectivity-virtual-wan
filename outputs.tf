@@ -65,7 +65,68 @@ output "private_dns_resolver_resource_ids" {
 
 output "private_dns_resolver_resources" {
   description = "The private DNS resolvers associated with the virtual WAN, grouped by hub key."
-  value       = module.dns_resolver
+  value = {
+    for hub_key, resolver in module.dns_resolver : hub_key => {
+      name        = resolver.name
+      resource_id = resolver.resource_id
+      inbound_endpoint_ips = {
+        for endpoint_key, endpoint in resolver.inbound_endpoints : endpoint_key => local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].private_ip_address != null ? local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].private_ip_address : endpoint.ip_configurations[0].private_ip_address
+      }
+      resource = {
+        id                  = resolver.resource.id
+        location            = resolver.resource.location
+        name                = resolver.resource.name
+        resource_group_name = resolver.resource.resource_group_name
+        tags                = resolver.resource.tags
+        virtual_network_id  = resolver.resource.virtual_network_id
+        timeouts            = null
+      }
+      inbound_endpoints = {
+        for endpoint_key, endpoint in resolver.inbound_endpoints : endpoint_key => {
+          id                      = endpoint.id
+          location                = endpoint.location
+          name                    = endpoint.name
+          private_dns_resolver_id = endpoint.private_dns_resolver_id
+          tags                    = endpoint.tags
+          timeouts                = null
+          ip_configurations = tolist([{
+            subnet_id                    = "${module.virtual_network_side_car[hub_key].resource_id}/subnets/${local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].subnet_name}"
+            private_ip_allocation_method = local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].private_ip_allocation_method
+            private_ip_address           = local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].private_ip_address != null ? local.private_dns_resolver[hub_key].inbound_endpoints[endpoint_key].private_ip_address : endpoint.ip_configurations[0].private_ip_address
+          }])
+        }
+      }
+      outbound_endpoints = {
+        for endpoint_key, endpoint in resolver.outbound_endpoints : endpoint_key => {
+          id                      = endpoint.id
+          location                = endpoint.location
+          name                    = endpoint.name
+          private_dns_resolver_id = endpoint.private_dns_resolver_id
+          subnet_id               = "${module.virtual_network_side_car[hub_key].resource_id}/subnets/${local.private_dns_resolver[hub_key].outbound_endpoints[endpoint_key].subnet_name}"
+          tags                    = endpoint.tags
+          timeouts                = null
+        }
+      }
+      forwarding_rulesets = {
+        for ruleset in flatten([
+          for endpoint_key, endpoint in local.private_dns_resolver[hub_key].outbound_endpoints : [
+            for ruleset_key, ruleset in endpoint.forwarding_ruleset == null ? {} : endpoint.forwarding_ruleset : {
+              endpoint_key = endpoint_key
+              key          = "${endpoint_key}-${ruleset.name == null ? "ruleset-${endpoint_key}-${ruleset_key}" : ruleset.name}"
+            }
+          ]
+          ]) : ruleset.key => {
+          id                                         = resolver.forwarding_rulesets[ruleset.key].id
+          location                                   = resolver.forwarding_rulesets[ruleset.key].location
+          name                                       = resolver.forwarding_rulesets[ruleset.key].name
+          private_dns_resolver_outbound_endpoint_ids = tolist([resolver.outbound_endpoints[ruleset.endpoint_key].id])
+          resource_group_name                        = resolver.forwarding_rulesets[ruleset.key].resource_group_name
+          tags                                       = resolver.forwarding_rulesets[ruleset.key].tags
+          timeouts                                   = null
+        }
+      }
+    }
+  }
 }
 
 output "private_dns_zone_resource_ids" {
