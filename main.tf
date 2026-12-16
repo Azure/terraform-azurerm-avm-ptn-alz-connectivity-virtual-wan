@@ -86,6 +86,28 @@ module "virtual_network_side_car" {
   timeouts             = var.timeouts
 }
 
+module "network_security_groups" {
+  source   = "Azure/avm-res-network-networksecuritygroup/azurerm"
+  version  = "0.7.0"
+  for_each = local.network_security_groups
+
+  location         = each.value.location
+  name             = each.value.name
+  parent_id        = each.value.parent_id
+  enable_telemetry = var.enable_telemetry
+  security_rules   = each.value.security_rules
+  tags             = each.value.tags
+}
+
+# Wait for all NSG security rules before using an NSG ID on a subnet.
+resource "terraform_data" "network_security_group_ready" {
+  for_each = local.network_security_groups
+
+  input = module.network_security_groups[each.key].resource_id
+
+  depends_on = [module.network_security_groups]
+}
+
 module "dns_resolver" {
   source   = "Azure/avm-res-network-dnsresolver/azurerm"
   version  = "0.7.3"

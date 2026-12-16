@@ -98,6 +98,164 @@ virtual_hubs = {
 - Setting or changing `bastion.subnet_id` on an existing deployment replaces the Bastion host and removes the generated sidecar `AzureBastionSubnet`. Plan it as a maintenance change.
 - Alternatively, set `enabled_resources.bastion = false` and manage Bastion entirely outside this module, connecting its virtual network through `virtual_network_connections`.
 
+## Network security groups for sidecar subnets
+
+Network security group (NSG) creation and association are opt-in. Existing configurations do not create additional NSGs unless explicitly configured.
+
+NSGs can be created per virtual hub using `virtual_hubs[hub_key].network_security_groups`. Custom sidecar subnets, the generated Azure Bastion subnet, and the generated DNS Resolver subnet can reference an existing NSG resource ID or a module-managed NSG key.
+
+### Module-managed network security groups
+
+Configure NSGs in the hub-level `network_security_groups` map:
+
+```hcl
+network_security_groups = {
+  workload = {
+    name = "nsg-workload"
+
+    security_rules = {
+      allow_https = {
+        name                       = "AllowHttpsInbound"
+        access                     = "Allow"
+        direction                  = "Inbound"
+        priority                   = 100
+        protocol                   = "Tcp"
+        source_address_prefix      = "VirtualNetwork"
+        source_port_range          = "*"
+        destination_address_prefix = "*"
+        destination_port_range     = "443"
+      }
+    }
+  }
+}
+```
+
+Associate the NSG with a custom sidecar subnet:
+
+```hcl
+sidecar_virtual_network = {
+  address_space = ["10.101.0.0/16"]
+
+  subnets = {
+    workload = {
+      name             = "snet-workload"
+      address_prefixes = ["10.101.1.0/24"]
+
+      network_security_group = {
+        key = "workload"
+      }
+    }
+  }
+}
+```
+
+The NSG key must reference an entry in the same virtual hub's `network_security_groups` map.
+
+Managed NSGs inherit the virtual hub's location. Their parent resource group can be specified using `parent_id`. When omitted, the module uses the sidecar virtual network parent ID, hub parent ID, or default parent ID, in that order.
+
+NSG-specific tags can be supplied using `tags`. When omitted, the module-level tags are used.
+
+### Existing network security groups
+
+To associate a caller-managed NSG, configure its resource ID instead of a key:
+
+```hcl
+network_security_group = {
+  id = module.existing_nsg.resource_id
+}
+```
+
+Set exactly one of `id` or `key` when configuring an NSG association.
+
+The supplied resource ID must identify a valid Azure network security group. An NSG selector key must not be empty or whitespace.
+
+The Virtual WAN module does not create, own or delete an NSG referenced through an existing resource ID.
+
+The caller is responsible for configuring the appropriate security rules on externally managed NSGs and ensuring that they are ready before subnet association.
+
+### Azure Bastion network security group
+
+Enable automatic NSG creation for the module-generated `AzureBastionSubnet`:
+
+```hcl
+bastion = {
+  network_security_group_creation_enabled = true
+}
+```
+
+The automatically created NSG includes the eight standard Azure Bastion security rules.
+
+The default outbound SSH and RDP ports are `22` and `3389`. These can be customized:
+
+```hcl
+bastion = {
+  network_security_group_creation_enabled = true
+  network_security_group_outbound_ports   = ["22", "3389", "2222"]
+}
+```
+
+Optional NSG settings include:
+
+- `network_security_group_name` - Overrides the generated NSG name.
+- `network_security_group_parent_id` - Overrides the parent resource group ID.
+- `network_security_group_tags` - Overrides the NSG tags.
+
+The default Bastion NSG naming convention can be customized using `default_naming_convention.bastion_network_security_group_name`.
+
+Alternatively, configure `bastion.network_security_group.id` or `bastion.network_security_group.key` to associate an existing or module-managed NSG.
+
+Automatic NSG creation cannot be combined with an explicit NSG selector.
+
+When supplying a custom NSG, ensure that its security rules meet the Azure Bastion requirements.
+
+When overriding the generated Bastion subnet through `sidecar_virtual_network.subnets["bastion"]`, configure the NSG on that subnet instead.
+
+When `bastion.subnet_id` references an external subnet, manage its NSG association outside this module.
+
+### Private DNS Resolver network security group
+
+The generated DNS Resolver subnet supports both NSG resource IDs and managed NSG keys:
+
+```hcl
+private_dns_resolver = {
+  network_security_group = {
+    key = "dns"
+  }
+}
+```
+
+The referenced NSG must exist in the same hub's `network_security_groups` map.
+
+The generated subnet retains its DNS Resolver service delegation.
+
+When overriding the generated DNS Resolver subnet through `sidecar_virtual_network.subnets["dns_resolver"]`, configure the NSG on that subnet instead.
+
+Ensure that the configured NSG rules permit the DNS traffic required by the deployment.
+
+### Naming and outputs
+
+Managed NSGs are identified using `<hub key>-<network security group key>`.
+
+The automatically generated Bastion NSG uses `<hub key>-bastion-default`.
+
+The `bastion-default` key is reserved. Combined NSG keys must be unique across all virtual hubs.
+
+Managed NSG map keys must not be empty or whitespace.
+
+The `network_security_group_resource_ids` output returns the resource IDs of NSGs created by this module. Caller-managed NSGs referenced by ID are not included.
+
+### Deployment and upgrade behavior
+
+NSG associations are included in the subnet resource configuration rather than added through a separate post-deployment association resource.
+
+Module-managed NSGs and their security rules are created before their IDs are used for subnet configuration. This supports deployments subject to policies that require an NSG during subnet creation.
+
+Existing deployments can continue without enabling NSG creation. When opting in on an existing deployment, review the Terraform plan to confirm the intended NSG additions and in-place subnet updates.
+
+Changing security rules or associations can affect network connectivity. Review the configured rules before applying changes.
+
+See the ./examples/network-security-groups for a complete configuration demonstrating the supported association mechanisms.
+
 <!-- markdownlint-disable MD033 -->
 ## Requirements
 
@@ -116,6 +274,7 @@ The following requirements are needed by this module:
 The following resources are used by this module:
 
 - [azapi_resource.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
+- [terraform_data.network_security_group_ready](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) (resource)
 - [terraform_data.telemetry](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) (resource)
 - [azapi_client_config.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) (data source)
 
@@ -142,6 +301,7 @@ Description: (Optional) An object defining default naming conventions for resour
 - `private_dns_resolver_name` - The naming convention for private DNS resolvers.
 - `bastion_host_name` - The naming convention for Azure Bastion hosts.
 - `bastion_host_public_ip_name` - The naming convention for Azure Bastion public IPs.
+- `bastion_network_security_group_name` - The naming convention for automatically generated Azure Bastion network security groups.
 - `ddos_protection_plan_name` - The naming convention for DDoS Protection Plans.
 
 The following placeholders can be used in the naming conventions:
@@ -162,6 +322,7 @@ object({
     private_dns_resolver_name                  = optional(string, "pdr-hub-$${location}-$${sequence}")
     bastion_host_name                          = optional(string, "bas-hub-$${location}-$${sequence}")
     bastion_host_public_ip_name                = optional(string, "pip-bas-hub-$${location}-$${sequence}")
+    bastion_network_security_group_name        = optional(string, "nsg-bas-hub-$${location}-$${sequence}")
     ddos_protection_plan_name                  = optional(string, "ddos-hub-$${location}-$${sequence}")
   })
 ```
@@ -401,6 +562,7 @@ The following top level attributes are supported:
 - `default_hub_address_space` - (Optional) The default address space to use if not specified in the hub. This defaults to `10.0.0.0/16` and increments to the next /16 for each region if not supplied.
 - `default_parent_id` - (Optional) The default parent resource group ID to use if not specified in hub or individual sections.
 - `location` - (Required) The Azure location where the Virtual WAN hub resources should be created.
+- `network_security_groups` - (Optional) A map of network security groups to create for this hub. Default `{}`.
 - `hub` - (Optional) An object defining the Virtual WAN hub settings.
 - `virtual_network_connections` - (Optional) A map of Virtual Network connections to create.
 - `route_tables` - (Optional) A map of route tables to create in this Virtual Hub. Default `{}`.
@@ -429,6 +591,32 @@ The following top level attributes are supported:
   - `hub_routing_preference` - (Optional) The routing preference for the Virtual Hub. Possible values are `ExpressRoute`, `VpnGateway`, `ASPath`. Default `ExpressRoute`.
   - `virtual_router_auto_scale_min_capacity` - (Optional) The minimum number of scale units for the Virtual Hub router. Default `2`.
   - `tags` - (Optional) A map of tags to apply to the Virtual Hub.
+
+## Network Security Groups
+
+- `network_security_groups` - (Optional) A map of network security groups to create in the hub's location. Default `{}`. Map keys must be non-empty and unique after combining the hub key and NSG key. The key `bastion-default` is reserved.
+  - `name` - (Required) The name of the network security group.
+  - `parent_id` - (Optional) The resource ID of the parent resource group.
+  - `tags` - (Optional) A map of tags to apply to the network security group.
+  - `security_rules` - (Optional) A map of custom security rules. Default `{}`. Each rule has the following fields:
+    - `name` - (Required) The name of the security rule.
+    - `access` - (Required) Whether traffic is allowed or denied. Possible values are `Allow` and `Deny`.
+    - `direction` - (Required) The traffic direction. Possible values are `Inbound` and `Outbound`.
+    - `priority` - (Required) The rule priority.
+    - `protocol` - (Required) The network protocol, for example `Tcp`, `Udp`, or `*`.
+    - `description` - (Optional) The description of the security rule.
+    - `source_address_prefix` - (Optional) A source address prefix, service tag, or wildcard.
+    - `source_address_prefixes` - (Optional) A set of source address prefixes.
+    - `source_application_security_group_ids` - (Optional) A set of source application security group resource IDs.
+    - `source_port_range` - (Optional) A source port or port range.
+    - `source_port_ranges` - (Optional) A set of source ports or port ranges.
+    - `destination_address_prefix` - (Optional) A destination address prefix, service tag, or wildcard.
+    - `destination_address_prefixes` - (Optional) A set of destination address prefixes.
+    - `destination_application_security_group_ids` - (Optional) A set of destination application security group resource IDs.
+    - `destination_port_range` - (Optional) A destination port or port range.
+    - `destination_port_ranges` - (Optional) A set of destination ports or port ranges.
+
+Use either the appropriate singular or plural address and port fields, or application security group IDs where supported by Azure. Managed NSGs can be associated with subnets by referencing their hub-local map keys.
 
 ## Virtual Network Connections
 
@@ -606,7 +794,8 @@ The following top level attributes are supported:
     - `nat_gateway` - (Optional) An object with the following fields:
       - `id` - (Required) The ID of the NAT Gateway.
     - `network_security_group` - (Optional) An object with the following fields:
-      - `id` - (Required) The ID of the Network Security Group.
+      - `id` - (Optional) The resource ID of an existing network security group.
+      - `key` - (Optional) The key of a managed NSG in the same hub's `network_security_groups` map. Set exactly one of `id` or `key`. Omit the entire `network_security_group` object when no association is required.
     - `private_endpoint_network_policies_enabled` - (Optional) Enable or disable network policies for private endpoints. Default `true`.
     - `private_link_service_network_policies_enabled` - (Optional) Enable or disable network policies for private link services. Default `true`.
     - `route_table` - (Optional) An object with the following fields:
@@ -706,6 +895,14 @@ The following top level attributes are supported:
   - `tunneling_enabled` - (Optional) Should tunneling be enabled for Azure Bastion? Requires `Standard` SKU. Default `false`.
   - `zones` - (Optional) A set of availability zones for Azure Bastion.
   - `resource_group_name` - (Optional) The name of the resource group where the Azure Bastion should be created. If not specified, uses the sidecar virtual network's parent resource group.
+  - `network_security_group` - (Optional) An NSG association for the generated Azure Bastion subnet. Set exactly one of `id` or `key`.
+    - `id` - (Optional) The resource ID of an existing network security group.
+    - `key` - (Optional) A managed NSG key in the same hub's `network_security_groups` map.
+  - `network_security_group_creation_enabled` - (Optional) Create and associate an NSG containing the standard Azure Bastion security rules. Default `false`.
+  - `network_security_group_name` - (Optional) Override the automatically generated Bastion NSG name.
+  - `network_security_group_parent_id` - (Optional) Override the parent resource group ID for the automatically generated Bastion NSG.
+  - `network_security_group_outbound_ports` - (Optional) A set of destination ports for the generated Bastion SSH/RDP outbound security rule. Default `["22", "3389"]`.
+  - `network_security_group_tags` - (Optional) A map of tags for the automatically generated Bastion NSG.
   - `bastion_public_ip` - (Optional) An object with the following fields:
     - `name` - (Optional) The name of the public IP for Azure Bastion.
     - `allocation_method` - (Optional) The allocation method for the public IP. Possible values are `Static`, `Dynamic`. Default `Static`.
@@ -723,6 +920,8 @@ The following top level attributes are supported:
     - `ddos_protection_mode` - (Optional) The DDoS protection mode. Possible values are `Disabled`, `Enabled`, `VirtualNetworkInherited`. Default `VirtualNetworkInherited`.
     - `ddos_protection_plan_id` - (Optional) The ID of the DDoS protection plan.
     - `resource_group_name` - (Optional) The name of the resource group where the Bastion public IP should be created. If not specified, uses the sidecar virtual network's parent resource group.
+
+Automatic Bastion NSG creation cannot be combined with an explicit Bastion NSG selector. When `sidecar_virtual_network.subnets["bastion"]` overrides the generated subnet, configure the NSG on that subnet instead. When `bastion.subnet_id` references an external subnet, manage its NSG association outside this module.
 
 ## Virtual Network Gateways
 
@@ -813,6 +1012,9 @@ The following top level attributes are supported:
   - `subnet_name` - (Optional) The name of the DNS resolver subnet. Default `dns-resolver`.
   - `subnet_default_outbound_access_enabled` - (Optional) Should the default outbound access be enabled for the DNS resolver subnet? Default `false`.
   - `default_inbound_endpoint_enabled` - (Optional) Should a default inbound endpoint be created? Default `true`.
+  - `network_security_group` - (Optional) An NSG association for the generated DNS Resolver subnet. Set exactly one of `id` or `key`. When overriding the generated subnet through `sidecar_virtual_network.subnets["dns_resolver"]`, configure the NSG on that subnet instead.
+    - `id` - (Optional) The resource ID of an existing network security group.
+    - `key` - (Optional) A managed NSG key in the same hub's `network_security_groups` map.
   - `inbound_endpoints` - (Optional) A map of additional inbound endpoints. Each endpoint is an object with:
     - `name` - (Optional) The endpoint name.
     - `subnet_name` - The subnet name for the endpoint (required).
@@ -864,6 +1066,30 @@ map(object({
     default_hub_address_space = optional(string)
     default_parent_id         = optional(string)
     location                  = string
+
+    network_security_groups = optional(map(object({
+      name      = string
+      parent_id = optional(string)
+      tags      = optional(map(string))
+      security_rules = optional(map(object({
+        name                                       = string
+        access                                     = string
+        direction                                  = string
+        priority                                   = number
+        protocol                                   = string
+        description                                = optional(string)
+        source_address_prefix                      = optional(string)
+        source_address_prefixes                    = optional(set(string))
+        source_application_security_group_ids      = optional(set(string))
+        source_port_range                          = optional(string)
+        source_port_ranges                         = optional(set(string))
+        destination_address_prefix                 = optional(string)
+        destination_address_prefixes               = optional(set(string))
+        destination_application_security_group_ids = optional(set(string))
+        destination_port_range                     = optional(string)
+        destination_port_ranges                    = optional(set(string))
+      })), {})
+    })), {})
 
     hub = optional(object({
       name                                   = optional(string)
@@ -1085,7 +1311,8 @@ map(object({
             id = string
           }))
           network_security_group = optional(object({
-            id = string
+            id  = optional(string)
+            key = optional(string)
           }))
           private_endpoint_network_policies_enabled     = optional(bool, true)
           private_link_service_network_policies_enabled = optional(bool, true)
@@ -1206,6 +1433,16 @@ map(object({
       tunneling_enabled                      = optional(bool, false)
       zones                                  = optional(set(string), null)
       resource_group_name                    = optional(string)
+
+      network_security_group = optional(object({
+        id  = optional(string)
+        key = optional(string)
+      }))
+      network_security_group_creation_enabled = optional(bool, false)
+      network_security_group_name             = optional(string)
+      network_security_group_parent_id        = optional(string)
+      network_security_group_outbound_ports   = optional(set(string), ["22", "3389"])
+      network_security_group_tags             = optional(map(string))
 
       bastion_public_ip = optional(object({
         name                    = optional(string)
@@ -1331,6 +1568,10 @@ map(object({
       subnet_name                            = optional(string, "dns-resolver")
       subnet_default_outbound_access_enabled = optional(bool, false)
       default_inbound_endpoint_enabled       = optional(bool, true)
+      network_security_group = optional(object({
+        id  = optional(string)
+        key = optional(string)
+      }))
       inbound_endpoints = optional(map(object({
         name                         = optional(string)
         subnet_name                  = string
@@ -1483,6 +1724,10 @@ Description: The names of the firewalls associated with the virtual WAN, grouped
 
 Description: The name of the virtual WAN.
 
+### <a name="output_network_security_group_resource_ids"></a> [network\_security\_group\_resource\_ids](#output\_network\_security\_group\_resource\_ids)
+
+Description: Resource IDs of network security groups created by this module, keyed by `<hub key>-<network security group key>`. The automatically created Bastion NSG uses `<hub key>-bastion-default`.
+
 ### <a name="output_private_dns_resolver_resource_ids"></a> [private\_dns\_resolver\_resource\_ids](#output\_private\_dns\_resolver\_resource\_ids)
 
 Description: The resource IDs of the private DNS resolvers associated with the virtual WAN, grouped by hub key.
@@ -1570,6 +1815,12 @@ Version: 0.7.3
 Source: Azure/avm-res-network-firewallpolicy/azurerm
 
 Version: 0.3.3
+
+### <a name="module_network_security_groups"></a> [network\_security\_groups](#module\_network\_security\_groups)
+
+Source: Azure/avm-res-network-networksecuritygroup/azurerm
+
+Version: 0.7.0
 
 ### <a name="module_private_dns_zone_auto_registration"></a> [private\_dns\_zone\_auto\_registration](#module\_private\_dns\_zone\_auto\_registration)
 
