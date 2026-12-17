@@ -51,6 +51,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   firewalls = {
     fw_a = {
       virtual_hub_id      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-hub/providers/Microsoft.Network/virtualHubs/vhub-test"

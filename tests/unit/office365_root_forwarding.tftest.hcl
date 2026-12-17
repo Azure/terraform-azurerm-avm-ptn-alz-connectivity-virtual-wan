@@ -1,9 +1,9 @@
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
+    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001", subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001" }
   }
 }
-mock_provider "modtm" {}
+
 mock_provider "random" {}
 
 override_module {
@@ -41,5 +41,9 @@ run "root_category_is_forwarded" {
   assert {
     condition     = local.virtual_wan.office365_local_breakout_category == "OptimizeAndAllow"
     error_message = "Root settings must retain the consumer's Office365 category."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }

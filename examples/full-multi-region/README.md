@@ -6,7 +6,7 @@ Uses the standard tfvars file for the multi-region with azure firewall scenario,
 
 ```hcl
 terraform {
-  required_version = "~> 1.5"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azapi = {
@@ -27,41 +27,34 @@ provider "azurerm" {
 
 data "azapi_client_config" "current" {}
 
-locals {
-  config_templating_inputs = {
-    connectivity_resource_groups = var.connectivity_resource_groups
-    virtual_wan_settings         = var.virtual_wan_settings
-    virtual_wan_virtual_hubs     = var.virtual_wan_virtual_hubs
-    management_group_settings    = var.management_group_settings
-    management_resource_settings = var.management_resource_settings
-    tags                         = var.tags
-    connectivity_tags            = var.connectivity_tags
-  }
-}
-
 module "config" {
-  source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=main"
+  source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v12.0.0"
 
   custom_replacements             = var.custom_replacements
-  inputs                          = local.config_templating_inputs
   starter_locations               = var.starter_locations
   subscription_id_connectivity    = data.azapi_client_config.current.subscription_id
   subscription_id_identity        = data.azapi_client_config.current.subscription_id
   subscription_id_management      = data.azapi_client_config.current.subscription_id
   subscription_id_security        = data.azapi_client_config.current.subscription_id
-  enable_telemetry                = var.enable_telemetry
+  connectivity_resource_groups    = var.connectivity_resource_groups
+  connectivity_tags               = var.connectivity_tags
+  management_group_settings       = var.management_group_settings
+  management_resource_settings    = var.management_resource_settings
   root_parent_management_group_id = ""
+  tags                            = var.tags
+  virtual_hubs                    = var.virtual_wan_virtual_hubs
+  virtual_wan_settings            = var.virtual_wan_settings
 }
 
 module "resource_groups" {
   source   = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version  = "0.4.0"
-  for_each = module.config.outputs.connectivity_resource_groups
+  version  = "0.5.0"
+  for_each = module.config.connectivity_resource_groups
 
   location         = each.value.location
   name             = each.value.name
   enable_telemetry = var.enable_telemetry
-  tags             = module.config.outputs.tags
+  tags             = module.config.tags
 }
 
 # Build an implicit dependency on the resource groups
@@ -69,8 +62,8 @@ locals {
   resource_groups = {
     resource_groups = module.resource_groups
   }
-  virtual_wan_settings     = merge(module.config.outputs.virtual_wan_settings, local.resource_groups)
-  virtual_wan_virtual_hubs = (merge({ hubs = module.config.outputs.virtual_wan_virtual_hubs }, local.resource_groups)).hubs
+  virtual_wan_settings     = merge(module.config.virtual_wan_settings, local.resource_groups)
+  virtual_wan_virtual_hubs = (merge({ hubs = module.config.virtual_hubs }, local.resource_groups)).hubs
 }
 
 # This is the module call
@@ -78,7 +71,8 @@ module "test" {
   source = "../../"
 
   enable_telemetry     = var.enable_telemetry
-  tags                 = module.config.outputs.tags
+  location             = var.location
+  tags                 = module.config.tags
   virtual_hubs         = local.virtual_wan_virtual_hubs
   virtual_wan_settings = local.virtual_wan_settings
 }
@@ -89,7 +83,7 @@ module "test" {
 
 The following requirements are needed by this module:
 
-- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.5)
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 
@@ -178,6 +172,14 @@ Type: `bool`
 
 Default: `true`
 
+### <a name="input_location"></a> [location](#input\_location)
+
+Description: The Azure region for this module's resources or telemetry deployment.
+
+Type: `string`
+
+Default: `"eastus"`
+
 ### <a name="input_management_group_settings"></a> [management\_group\_settings](#input\_management\_group\_settings)
 
 Description: The settings for the management groups. Details of the settings can be found in the module documentation at https://registry.terraform.io/modules/Azure/avm-ptn-alz
@@ -204,8 +206,8 @@ Default:
 
 ```json
 [
-  "uksouth",
-  "ukwest"
+  "westeurope",
+  "northeurope"
 ]
 ```
 
@@ -273,13 +275,13 @@ The following Modules are called:
 
 Source: github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating
 
-Version: main
+Version: v12.0.0
 
 ### <a name="module_resource_groups"></a> [resource\_groups](#module\_resource\_groups)
 
 Source: Azure/avm-res-resources-resourcegroup/azurerm
 
-Version: 0.4.0
+Version: 0.5.0
 
 ### <a name="module_test"></a> [test](#module\_test)
 

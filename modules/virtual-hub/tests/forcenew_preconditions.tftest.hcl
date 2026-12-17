@@ -40,6 +40,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   resource_types = {
     network_virtual_hubs = "Microsoft.Network/virtualHubs@2025-07-01"
   }

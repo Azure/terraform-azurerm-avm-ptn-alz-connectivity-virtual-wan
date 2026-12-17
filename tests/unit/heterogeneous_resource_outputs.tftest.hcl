@@ -11,6 +11,11 @@ mock_provider "azapi" {
       }
     }
   }
+  mock_data "azapi_client_config" {
+    defaults = {
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
 
 run "virtual_network_connection_mixed_routing" {
@@ -21,6 +26,7 @@ run "virtual_network_connection_mixed_routing" {
   }
 
   variables {
+    enable_telemetry = false
     virtual_network_connections = {
       routed = {
         name                      = "conn-routed"
@@ -59,6 +65,10 @@ run "virtual_network_connection_empty" {
     source = "./modules/virtual-network-connection"
   }
 
+  variables {
+    enable_telemetry = false
+  }
+
   assert {
     condition     = length(output.resource) == 0
     error_message = "The resource output must stay an empty list when no connections are configured."
@@ -73,6 +83,7 @@ run "expressroute_gateway_connection_mixed_routing" {
   }
 
   variables {
+    enable_telemetry = false
     er_circuit_connections = {
       routed = {
         name                             = "er-routed"

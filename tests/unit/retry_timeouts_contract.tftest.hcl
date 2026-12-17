@@ -1,8 +1,8 @@
-mock_provider "modtm" {}
 mock_provider "random" {}
+
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
+    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001", subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001" }
   }
   mock_data "azapi_resource_list" {
     defaults = { output = { firewalls = [] } }
@@ -33,6 +33,7 @@ override_resource {
   target = module.virtual_wan[0].module.virtual_hubs.azapi_resource.this["hub"]
   values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/hub-test" }
 }
+
 override_resource {
   target = module.virtual_wan[0].azapi_resource.virtual_wan[0]
   values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualWans/wan-test" }
@@ -80,6 +81,10 @@ run "unset_inputs_keep_root_defaults_and_cascade_null" {
     condition     = var.timeouts.create == null && var.timeouts.delete == null && var.retry.error_message_regex == null
     error_message = "What cascades to the Virtual WAN submodule must stay null so its per-resource defaults, such as 90m for a firewall, apply."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "explicit_inputs_replace_root_defaults" {
@@ -91,5 +96,9 @@ run "explicit_inputs_replace_root_defaults" {
   assert {
     condition     = local.timeouts == { create = "11m", read = "5m", update = "60m", delete = "13m" } && local.retry.error_message_regex == tolist(["CallerRegex"]) && local.retry.interval_seconds == 3
     error_message = "Caller values must override the root defaults attribute by attribute."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }

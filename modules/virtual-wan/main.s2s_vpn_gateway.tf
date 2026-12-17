@@ -16,9 +16,11 @@ module "vpn_site" {
       tags                = value.tags
     }
   }
+  enable_telemetry = var.enable_telemetry
   # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
   # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
   ignore_body_changes = var.ignore_body_changes.network_vpn_sites
+  location            = var.location
   resource_types      = var.resource_types.network_vpn_sites
   retry               = var.retry
   timeouts            = var.timeouts
@@ -88,9 +90,11 @@ module "vpn_site_connection" {
     }
 
   }
+  enable_telemetry = var.enable_telemetry
   # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
   # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
   ignore_body_changes = var.ignore_body_changes.network_vpn_gateways_vpn_connections
+  location            = var.location
   resource_types      = var.resource_types.network_vpn_gateways_vpn_connections
   retry               = var.retry
   timeouts            = var.timeouts

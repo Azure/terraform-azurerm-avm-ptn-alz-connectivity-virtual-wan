@@ -18,11 +18,17 @@ mock_provider "azapi" {
       }
     }
   }
+  mock_data "azapi_client_config" {
+    defaults = {
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
-mock_provider "modtm" {}
+
 mock_provider "random" {}
 
 variables {
+  location         = "eastus"
   enable_telemetry = false
   firewalls = {
     hub = {
@@ -54,6 +60,10 @@ run "managed_defaults_need_no_inventory" {
     condition     = terraform_data.public_ip_mode["hub"].output == false && length(var.firewalls["hub"].ip_configurations) == 0 && var.firewalls["hub"].vhub_public_ip_count == null
     error_message = "Default inputs must remain managed with an empty map and a null string count."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "managed_count_increase" {
@@ -78,6 +88,10 @@ run "managed_count_increase" {
     condition     = length(data.azapi_resource_list.firewalls) == 0 && output.resource == azapi_resource.fw
     error_message = "Managed count increases must stay on the managed writers and output path."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "managed_count_decrease" {
@@ -97,6 +111,10 @@ run "managed_count_decrease" {
   assert {
     condition     = local.firewall_public_ip_counts["hub"] == 2 && length(module.customer_firewalls) == 0
     error_message = "Count decreases must stay on the managed merge writer."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -119,6 +137,10 @@ run "managed_harmless_update" {
     condition     = local.firewall_tags["hub"].maintenance == "metadata-only" && local.firewall_update_bodies["hub"].properties.sku.tier == "Premium" && terraform_data.public_ip_mode["hub"].output == false
     error_message = "Harmless updates and Premium must preserve the managed mode record."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "ordinary_firewall_removal" {
@@ -134,6 +156,10 @@ run "ordinary_firewall_removal" {
     condition     = output.resource_ids == {} && output.public_ip_addresses == {} && output.diagnostic_settings_resource_ids == {}
     error_message = "An empty map must preserve the old empty-map outputs."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "null_firewalls_preserves_output_contract" {
@@ -148,5 +174,9 @@ run "null_firewalls_preserves_output_contract" {
   assert {
     condition     = output.resource == {} && output.resource_object == {} && length(output.resource_id) == 0 && length(output.azure_firewall_resource_names) == 0
     error_message = "Null firewall input must preserve empty resource objects and ID/name lists."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }

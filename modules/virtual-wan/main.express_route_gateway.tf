@@ -1,17 +1,6 @@
 module "express_route_gateways" {
   source = "../expressroute-gateway"
 
-  expressroute_gateways = {
-    for key, gw in local.expressroute_gateways : key => {
-      name                          = gw.name
-      resource_group_name           = module.virtual_hubs.resource_object[gw.virtual_hub_key].resource_group
-      virtual_hub_id                = module.virtual_hubs.resource_object[gw.virtual_hub_key].id
-      location                      = module.virtual_hubs.resource_object[gw.virtual_hub_key].location
-      scale_units                   = gw.scale_units
-      allow_non_virtual_wan_traffic = gw.allow_non_virtual_wan_traffic
-      tags                          = gw.tags
-    }
-  }
   # =========================================================================
   # TFFR6 / TFFR7 / TFFR8 INTERFACE CASCADE. Register for all eight submodule
   # calls this module makes; the other seven point back here.
@@ -50,7 +39,20 @@ module "express_route_gateways" {
   # An attribute the consumer DOES set overrides here and in every submodule
   # alike, which is the point of the cascade.
   # =========================================================================
+  enable_telemetry = var.enable_telemetry
+  expressroute_gateways = {
+    for key, gw in local.expressroute_gateways : key => {
+      name                          = gw.name
+      resource_group_name           = module.virtual_hubs.resource_object[gw.virtual_hub_key].resource_group
+      virtual_hub_id                = module.virtual_hubs.resource_object[gw.virtual_hub_key].id
+      location                      = module.virtual_hubs.resource_object[gw.virtual_hub_key].location
+      scale_units                   = gw.scale_units
+      allow_non_virtual_wan_traffic = gw.allow_non_virtual_wan_traffic
+      tags                          = gw.tags
+    }
+  }
   ignore_body_changes = var.ignore_body_changes.network_express_route_gateways
+  location            = var.location
   resource_types      = var.resource_types.network_express_route_gateways
   retry               = var.retry
   timeouts            = var.timeouts
@@ -77,6 +79,9 @@ module "express_route_gateways" {
 module "er_connections" {
   source = "../expressroute-gateway-connection"
 
+  # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
+  # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
+  enable_telemetry = var.enable_telemetry
   er_circuit_connections = {
     for key, conn in local.er_circuit_connections : key => {
       name                                 = conn.name
@@ -89,9 +94,8 @@ module "er_connections" {
       routing_weight                       = try(conn.routing_weight, null)
     }
   }
-  # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
-  # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
   ignore_body_changes = var.ignore_body_changes.network_express_route_gateways_express_route_connections
+  location            = var.location
   resource_types      = var.resource_types.network_express_route_gateways_express_route_connections
   retry               = var.retry
   timeouts            = var.timeouts

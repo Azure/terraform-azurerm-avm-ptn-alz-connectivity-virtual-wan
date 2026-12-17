@@ -10,7 +10,7 @@ After deployment, the example reads the VPN gateway connection directly from Azu
 
 ```hcl
 terraform {
-  required_version = "~> 1.9"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azapi = {
@@ -51,7 +51,7 @@ locals {
 
 module "resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version = "0.4.0"
+  version = "0.5.0"
 
   location         = local.location
   name             = local.resource_group_name
@@ -64,6 +64,7 @@ module "test" {
   source = "../../"
 
   enable_telemetry = var.enable_telemetry
+  location         = var.location
   tags             = local.common_tags
   virtual_hubs = {
     primary = {
@@ -153,7 +154,7 @@ data "azapi_resource" "vpn_gateway_connection" {
 
 The following requirements are needed by this module:
 
-- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.9)
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 
@@ -185,6 +186,14 @@ Type: `bool`
 
 Default: `true`
 
+### <a name="input_location"></a> [location](#input\_location)
+
+Description: The Azure region for this module's resources or telemetry deployment.
+
+Type: `string`
+
+Default: `"eastus"`
+
 ## Outputs
 
 The following outputs are exported:
@@ -209,7 +218,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-resources-resourcegroup/azurerm
 
-Version: 0.4.0
+Version: 0.5.0
 
 ### <a name="module_test"></a> [test](#module\_test)
 

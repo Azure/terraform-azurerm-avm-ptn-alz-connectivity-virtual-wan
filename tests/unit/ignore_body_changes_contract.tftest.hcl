@@ -1,8 +1,8 @@
-mock_provider "modtm" {}
 mock_provider "random" {}
+
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
+    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001", subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001" }
   }
   mock_data "azapi_resource_list" {
     defaults = { output = { firewalls = [] } }
@@ -33,6 +33,7 @@ override_resource {
   target = module.virtual_wan[0].module.virtual_hubs.azapi_resource.this["hub"]
   values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/hub-test" }
 }
+
 override_resource {
   target = module.virtual_wan[0].azapi_resource.virtual_wan[0]
   values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualWans/wan-test" }
@@ -70,6 +71,10 @@ run "defaults_are_empty" {
     condition     = length(local.ignore_body_changes_virtual_wans.network_azure_firewalls.network_azure_firewalls) == 0 && length(local.ignore_body_changes_virtual_wans.network_azure_firewalls.insights_diagnostic_settings) == 0 && length(local.ignore_body_changes_route_maps) == 0
     error_message = "With nothing set, no body path may be ignored."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "explicit_nested_keys_pass_through" {
@@ -83,6 +88,10 @@ run "explicit_nested_keys_pass_through" {
   assert {
     condition     = local.ignore_body_changes_virtual_wans.network_azure_firewalls.network_azure_firewalls == tolist(["properties.sku"]) && local.ignore_body_changes_virtual_wans.network_azure_firewalls.insights_diagnostic_settings == tolist(["properties.logs"]) && local.ignore_body_changes_route_maps == tolist(["properties.rules"])
     error_message = "The nested keys must reach the submodule lists unchanged when no alias is set."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -98,6 +107,10 @@ run "deprecated_aliases_alone_populate_the_lists" {
   assert {
     condition     = local.ignore_body_changes_virtual_wans.network_azure_firewalls.network_azure_firewalls == tolist(["tags"]) && local.ignore_body_changes_virtual_wans.network_azure_firewalls.insights_diagnostic_settings == tolist(["properties.logs"]) && local.ignore_body_changes_route_maps == tolist(["properties.rules"])
     error_message = "Each deprecated alias must land in its replacement list."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -115,6 +128,10 @@ run "aliases_and_nested_keys_merge_without_duplicates" {
     condition     = local.ignore_body_changes_virtual_wans.network_azure_firewalls.network_azure_firewalls == tolist(["properties.sku", "tags"]) && local.ignore_body_changes_route_maps == tolist(["properties.rules", "properties.other"])
     error_message = "Nested keys come first, aliases are appended, and a path listed twice appears once."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "alias_rejects_empty_path" {
@@ -123,4 +140,8 @@ run "alias_rejects_empty_path" {
     ignore_body_changes = { virtual_hubs_firewalls = [" "] }
   }
   expect_failures = [var.ignore_body_changes]
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }

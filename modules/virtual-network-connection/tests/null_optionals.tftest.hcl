@@ -4,9 +4,19 @@
 #
 # `mock_provider` means no Azure calls, no credentials and no cost.
 
-mock_provider "azapi" {}
+mock_provider "azapi" {
+  mock_data "azapi_resource_list" {
+    defaults = {
+      output = {
+        value = []
+      }
+    }
+  }
+}
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   resource_types = {
     network_virtual_hubs_hub_virtual_network_connections = "Microsoft.Network/virtualHubs/hubVirtualNetworkConnections@2025-07-01"
   }

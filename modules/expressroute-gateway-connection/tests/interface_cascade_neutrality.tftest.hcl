@@ -27,6 +27,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   er_circuit_connections = {
     conn_a = {
       name                             = "erconn-cascade"

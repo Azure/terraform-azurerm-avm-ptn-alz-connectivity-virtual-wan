@@ -49,6 +49,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry    = false
+  location            = "eastus"
   diagnostic_settings = {}
   resource_types = {
     insights_diagnostic_settings = "Microsoft.Insights/diagnosticSettings@2021-05-01-preview"

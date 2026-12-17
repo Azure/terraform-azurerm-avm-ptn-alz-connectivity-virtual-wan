@@ -22,7 +22,7 @@ mock_provider "azapi" {
     defaults = { output = { firewalls = [] } }
   }
   mock_data "azapi_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
+    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001", subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001" }
   }
 }
 override_resource {
@@ -37,7 +37,7 @@ override_resource {
   target = module.virtual_wan[0].module.virtual_hubs.azapi_resource.this["west"]
   values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-firewall-graph/providers/Microsoft.Network/virtualHubs/hub-west" }
 }
-mock_provider "modtm" {}
+mock_provider "azurerm" {}
 mock_provider "random" {}
 
 run "candidate_baseline" {

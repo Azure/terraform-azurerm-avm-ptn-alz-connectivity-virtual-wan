@@ -50,6 +50,11 @@ mock_provider "azapi" {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualNetworks/vnet-tffr4"
     }
   }
+  mock_data "azapi_client_config" {
+    defaults = {
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -150,8 +155,9 @@ run "route_map_declares_an_empty_export_list" {
   }
 
   variables {
-    name           = "rm-tffr4"
-    virtual_hub_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/vhub-test"
+    enable_telemetry = false
+    name             = "rm-tffr4"
+    virtual_hub_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/vhub-test"
   }
 
   assert {

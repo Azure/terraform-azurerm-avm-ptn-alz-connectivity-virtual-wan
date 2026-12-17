@@ -20,6 +20,8 @@
 mock_provider "azapi" {}
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   resource_types = {
     insights_diagnostic_settings = "Microsoft.Insights/diagnosticSettings@2021-05-01-preview"
     network_azure_firewalls      = "Microsoft.Network/azureFirewalls@2025-07-01"

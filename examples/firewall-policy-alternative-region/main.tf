@@ -1,5 +1,5 @@
 terraform {
-  required_version = "~> 1.9"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     azapi = {
@@ -43,7 +43,7 @@ locals {
 
 module "resource_groups" {
   source   = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version  = "0.4.0"
+  version  = "0.5.0"
   for_each = local.resource_groups
 
   location         = each.value.location
@@ -75,6 +75,7 @@ module "test" {
   source = "../../"
 
   enable_telemetry = var.enable_telemetry
+  location         = var.location
   tags             = local.common_tags
   virtual_hubs = {
     primary = {

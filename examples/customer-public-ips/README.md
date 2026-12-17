@@ -102,6 +102,7 @@ module "virtual_wan" {
   source = "../.."
 
   enable_telemetry = var.enable_telemetry
+  location         = var.location
   tags             = var.tags
   virtual_hubs = {
     primary = {
@@ -149,7 +150,7 @@ module "virtual_wan" {
 
 The following requirements are needed by this module:
 
-- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.9)
+- <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 

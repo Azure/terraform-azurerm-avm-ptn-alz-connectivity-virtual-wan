@@ -41,6 +41,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   virtual_hubs = {
     hub_a = {
       name                                   = "vhub-cascade"

@@ -3,7 +3,9 @@ module "vpn_gateway" {
 
   # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
   # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
+  enable_telemetry    = var.enable_telemetry
   ignore_body_changes = var.ignore_body_changes.network_vpn_gateways
+  location            = var.location
   resource_types      = var.resource_types.network_vpn_gateways
   retry               = var.retry
   timeouts            = var.timeouts

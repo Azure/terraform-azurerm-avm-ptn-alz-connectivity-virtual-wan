@@ -21,6 +21,7 @@ module "firewalls" {
   # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
   # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
   ignore_body_changes = var.ignore_body_changes.network_azure_firewalls
+  location            = var.location
   resource_types      = var.resource_types.network_azure_firewalls
   retry               = var.retry
   timeouts            = var.timeouts

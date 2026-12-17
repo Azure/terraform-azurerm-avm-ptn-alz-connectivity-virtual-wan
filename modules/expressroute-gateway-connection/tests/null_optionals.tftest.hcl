@@ -7,6 +7,8 @@
 mock_provider "azapi" {}
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   resource_types = {
     network_express_route_gateways_express_route_connections = "Microsoft.Network/expressRouteGateways/expressRouteConnections@2025-07-01"
   }

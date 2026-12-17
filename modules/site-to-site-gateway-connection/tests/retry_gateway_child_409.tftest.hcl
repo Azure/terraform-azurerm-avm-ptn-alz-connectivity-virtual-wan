@@ -36,6 +36,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry = false
+  location         = "eastus"
   resource_types = {
     network_vpn_gateways_vpn_connections = "Microsoft.Network/vpnGateways/vpnConnections@2025-07-01"
   }

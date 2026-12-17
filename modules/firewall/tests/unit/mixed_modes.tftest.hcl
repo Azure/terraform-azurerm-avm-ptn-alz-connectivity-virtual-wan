@@ -1,9 +1,10 @@
-mock_provider "modtm" {}
 mock_provider "random" {}
+
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
-      subscription_id = "00000000-0000-0000-0000-000000000001"
+      subscription_id          = "00000000-0000-0000-0000-000000000001"
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001"
     }
   }
   mock_data "azapi_resource_list" {
@@ -45,6 +46,7 @@ mock_provider "azapi" {
 # Both element types must be identical, or the conditional in
 # output.resource_object cannot unify with the empty-map branch.
 variables {
+  location            = "eastus"
   enable_telemetry    = false
   diagnostic_settings = {}
   firewalls = {
@@ -78,6 +80,10 @@ run "mixed_modes_plan" {
     condition     = length(azapi_resource.fw) == 1 && length(module.customer_firewalls) == 1
     error_message = "One managed firewall and one customer firewall must be planned."
   }
+  providers = {
+    azapi  = azapi
+    random = random
+  }
 }
 
 run "mixed_modes_resource_object" {
@@ -93,5 +99,9 @@ run "mixed_modes_resource_object" {
   assert {
     condition     = output.resource_object["customer"].virtual_hub[0].virtual_hub_id == var.firewalls["customer"].virtual_hub_id
     error_message = "The customer firewall must keep its virtual hub ID."
+  }
+  providers = {
+    azapi  = azapi
+    random = random
   }
 }

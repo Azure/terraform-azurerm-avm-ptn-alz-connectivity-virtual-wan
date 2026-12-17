@@ -33,6 +33,11 @@
 # `mock_provider` means no Azure calls, no credentials and no cost.
 
 mock_provider "azapi" {
+  mock_data "azapi_client_config" {
+    defaults = {
+      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  }
   mock_resource "azapi_resource" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/vpnGateways/gateway1/vpnConnections/connection1"
@@ -60,6 +65,10 @@ variables {
 run "dpd_timeout_seconds_reaches_vpn_link" {
   command = apply
 
+  module {
+    source = "./modules/site-to-site-gateway-connection"
+  }
+
   assert {
     condition     = azapi_resource.this["connection1"].body.properties.vpnLinkConnections[0].properties.dpdTimeoutSeconds == 30
     error_message = "dpd_timeout_seconds was not passed to properties.vpnLinkConnections[0].properties.dpdTimeoutSeconds in the AzAPI request body."
@@ -71,10 +80,17 @@ run "dpd_timeout_seconds_reaches_vpn_link" {
     condition     = output.resource_object["connection1"].link[0].dpd_timeout_seconds == 30
     error_message = "dpd_timeout_seconds must be readable back from the module's projected link output."
   }
+  variables {
+    location = "eastus"
+  }
 }
 
 run "omitted_dpd_timeout_seconds_remains_null" {
   command = apply
+
+  module {
+    source = "./modules/site-to-site-gateway-connection"
+  }
 
   variables {
     vpn_site_connection = {
@@ -90,6 +106,7 @@ run "omitted_dpd_timeout_seconds_remains_null" {
         ]
       }
     }
+    location = "eastus"
   }
 
   # AzureRM guarded the timeout on `!= 0` and its schema carried no default, so an unset

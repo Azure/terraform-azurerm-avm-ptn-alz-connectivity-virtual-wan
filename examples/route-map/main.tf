@@ -1,5 +1,5 @@
 terraform {
-  required_version = "~> 1.9"
+  required_version = ">= 1.12, < 2.0"
 
   required_providers {
     # This example declares no azapi_* address of its own; azapi arrives through the
@@ -135,7 +135,7 @@ locals {
 
 module "resource_group" {
   source  = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version = "0.4.0"
+  version = "0.5.0"
 
   location         = local.resource_group.location
   name             = local.resource_group.name
@@ -149,6 +149,7 @@ module "vwan" {
   source = "../../"
 
   enable_telemetry = var.enable_telemetry
+  location         = var.location
   route_maps       = local.route_maps
   tags             = local.common_tags
   virtual_hubs = {

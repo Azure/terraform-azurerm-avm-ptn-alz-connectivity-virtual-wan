@@ -127,9 +127,11 @@ resource "azapi_resource" "virtual_wan" {
 module "virtual_hubs" {
   source = "../virtual-hub"
 
+  enable_telemetry = var.enable_telemetry
   # TFFR6 / TFFR7 / TFFR8 interface cascade -- register and neutrality argument
   # are in `main.express_route_gateway.tf` on `module "express_route_gateways"`.
   ignore_body_changes = var.ignore_body_changes.network_virtual_hubs
+  location            = var.location
   resource_types      = var.resource_types.network_virtual_hubs
   retry               = var.retry
   # Orders the hub tags write after the firewall policy writes. See `tags_depends_on` in `../virtual-hub`.

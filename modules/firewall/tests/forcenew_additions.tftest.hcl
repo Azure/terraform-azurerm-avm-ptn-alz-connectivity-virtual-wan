@@ -50,6 +50,8 @@ mock_provider "azapi" {
 }
 
 variables {
+  enable_telemetry    = false
+  location            = "eastus"
   diagnostic_settings = {}
 }
 

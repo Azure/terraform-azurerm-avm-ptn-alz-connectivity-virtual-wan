@@ -10,11 +10,5 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.12"
     }
-    # Required to resolve this module's mocked child telemetry to Azure/modtm, not hashicorp/modtm.
-    # tflint-ignore: terraform_unused_required_providers
-    modtm = {
-      source  = "Azure/modtm"
-      version = "~> 0.3"
-    }
   }
 }
