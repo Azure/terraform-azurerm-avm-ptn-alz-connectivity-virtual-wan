@@ -8,8 +8,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -84,7 +82,6 @@ run "root_input_retains_static_vnet_route" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -113,7 +110,6 @@ run "static_vnet_route_can_be_omitted" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -147,7 +143,6 @@ run "static_vnet_route_optional_field_defaults" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

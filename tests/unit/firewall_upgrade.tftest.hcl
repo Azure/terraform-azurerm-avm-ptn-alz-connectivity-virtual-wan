@@ -25,7 +25,6 @@ mock_provider "azurerm" {
     }
   }
 }
-mock_provider "modtm" {}
 mock_provider "random" {}
 
 run "published_0_17_2" {

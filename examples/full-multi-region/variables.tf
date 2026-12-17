@@ -72,7 +72,7 @@ DESCRIPTION
 
 variable "starter_locations" {
   type        = list(string)
-  default     = ["uksouth", "ukwest"]
+  default     = ["westeurope", "northeurope"]
   description = "The default for Azure resources. (e.g 'uksouth')"
 }
 
