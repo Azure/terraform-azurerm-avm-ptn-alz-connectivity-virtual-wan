@@ -390,6 +390,22 @@ run "generated_dns_and_bastion_subnets" {
     azurerm = azurerm
     random  = random
   }
+
+  assert {
+    condition = (
+      length(module.network_security_groups) == 0 &&
+      length(local.network_security_groups) == 0 &&
+      length(output.network_security_group_resource_ids) == 0 &&
+      alltrue([
+        for subnet_key in ["bastion", "dns_resolver"] :
+        try(
+          module.virtual_network_side_car["hub1"].subnets[subnet_key].resource.body.properties.networkSecurityGroup,
+          null
+        ) == null
+      ])
+    )
+    error_message = "Generated subnets must remain without NSGs by default unless the caller explicitly opts in."
+  }
 }
 
 run "multiple_sidecars" {

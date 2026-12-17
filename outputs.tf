@@ -58,6 +58,11 @@ output "name" {
   value       = local.has_regions ? module.virtual_wan[0].name : null
 }
 
+output "network_security_group_resource_ids" {
+  description = "Resource IDs of network security groups created by this module, keyed by `<hub key>-<network security group key>`. The automatically created Bastion NSG uses `<hub key>-bastion-default`."
+  value       = { for key, nsg in module.network_security_groups : key => nsg.resource_id }
+}
+
 output "private_dns_resolver_resource_ids" {
   description = "The resource IDs of the private DNS resolvers associated with the virtual WAN, grouped by hub key."
   value       = { for key, value in module.dns_resolver : key => value.resource_id }

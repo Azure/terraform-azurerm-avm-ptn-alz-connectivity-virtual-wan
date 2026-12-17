@@ -97,3 +97,161 @@ virtual_hubs = {
 - `bastion.subnet_id` cannot be combined with `bastion.subnet_address_prefix`.
 - Setting or changing `bastion.subnet_id` on an existing deployment replaces the Bastion host and removes the generated sidecar `AzureBastionSubnet`. Plan it as a maintenance change.
 - Alternatively, set `enabled_resources.bastion = false` and manage Bastion entirely outside this module, connecting its virtual network through `virtual_network_connections`.
+
+## Network security groups for sidecar subnets
+
+Network security group (NSG) creation and association are opt-in. Existing configurations do not create additional NSGs unless explicitly configured.
+
+NSGs can be created per virtual hub using `virtual_hubs[hub_key].network_security_groups`. Custom sidecar subnets, the generated Azure Bastion subnet, and the generated DNS Resolver subnet can reference an existing NSG resource ID or a module-managed NSG key.
+
+### Module-managed network security groups
+
+Configure NSGs in the hub-level `network_security_groups` map:
+
+```hcl
+network_security_groups = {
+  workload = {
+    name = "nsg-workload"
+
+    security_rules = {
+      allow_https = {
+        name                       = "AllowHttpsInbound"
+        access                     = "Allow"
+        direction                  = "Inbound"
+        priority                   = 100
+        protocol                   = "Tcp"
+        source_address_prefix      = "VirtualNetwork"
+        source_port_range          = "*"
+        destination_address_prefix = "*"
+        destination_port_range     = "443"
+      }
+    }
+  }
+}
+```
+
+Associate the NSG with a custom sidecar subnet:
+
+```hcl
+sidecar_virtual_network = {
+  address_space = ["10.101.0.0/16"]
+
+  subnets = {
+    workload = {
+      name             = "snet-workload"
+      address_prefixes = ["10.101.1.0/24"]
+
+      network_security_group = {
+        key = "workload"
+      }
+    }
+  }
+}
+```
+
+The NSG key must reference an entry in the same virtual hub's `network_security_groups` map.
+
+Managed NSGs inherit the virtual hub's location. Their parent resource group can be specified using `parent_id`. When omitted, the module uses the sidecar virtual network parent ID, hub parent ID, or default parent ID, in that order.
+
+NSG-specific tags can be supplied using `tags`. When omitted, the module-level tags are used.
+
+### Existing network security groups
+
+To associate a caller-managed NSG, configure its resource ID instead of a key:
+
+```hcl
+network_security_group = {
+  id = module.existing_nsg.resource_id
+}
+```
+
+Set exactly one of `id` or `key` when configuring an NSG association.
+
+The supplied resource ID must identify a valid Azure network security group. An NSG selector key must not be empty or whitespace.
+
+The Virtual WAN module does not create, own or delete an NSG referenced through an existing resource ID.
+
+The caller is responsible for configuring the appropriate security rules on externally managed NSGs and ensuring that they are ready before subnet association.
+
+### Azure Bastion network security group
+
+Enable automatic NSG creation for the module-generated `AzureBastionSubnet`:
+
+```hcl
+bastion = {
+  network_security_group_creation_enabled = true
+}
+```
+
+The automatically created NSG includes the eight standard Azure Bastion security rules.
+
+The default outbound SSH and RDP ports are `22` and `3389`. These can be customized:
+
+```hcl
+bastion = {
+  network_security_group_creation_enabled = true
+  network_security_group_outbound_ports   = ["22", "3389", "2222"]
+}
+```
+
+Optional NSG settings include:
+
+- `network_security_group_name` - Overrides the generated NSG name.
+- `network_security_group_parent_id` - Overrides the parent resource group ID.
+- `network_security_group_tags` - Overrides the NSG tags.
+
+The default Bastion NSG naming convention can be customized using `default_naming_convention.bastion_network_security_group_name`.
+
+Alternatively, configure `bastion.network_security_group.id` or `bastion.network_security_group.key` to associate an existing or module-managed NSG.
+
+Automatic NSG creation cannot be combined with an explicit NSG selector.
+
+When supplying a custom NSG, ensure that its security rules meet the Azure Bastion requirements.
+
+When overriding the generated Bastion subnet through `sidecar_virtual_network.subnets["bastion"]`, configure the NSG on that subnet instead.
+
+When `bastion.subnet_id` references an external subnet, manage its NSG association outside this module.
+
+### Private DNS Resolver network security group
+
+The generated DNS Resolver subnet supports both NSG resource IDs and managed NSG keys:
+
+```hcl
+private_dns_resolver = {
+  network_security_group = {
+    key = "dns"
+  }
+}
+```
+
+The referenced NSG must exist in the same hub's `network_security_groups` map.
+
+The generated subnet retains its DNS Resolver service delegation.
+
+When overriding the generated DNS Resolver subnet through `sidecar_virtual_network.subnets["dns_resolver"]`, configure the NSG on that subnet instead.
+
+Ensure that the configured NSG rules permit the DNS traffic required by the deployment.
+
+### Naming and outputs
+
+Managed NSGs are identified using `<hub key>-<network security group key>`.
+
+The automatically generated Bastion NSG uses `<hub key>-bastion-default`.
+
+The `bastion-default` key is reserved. Combined NSG keys must be unique across all virtual hubs.
+
+Managed NSG map keys must not be empty or whitespace.
+
+The `network_security_group_resource_ids` output returns the resource IDs of NSGs created by this module. Caller-managed NSGs referenced by ID are not included.
+
+### Deployment and upgrade behavior
+
+NSG associations are included in the subnet resource configuration rather than added through a separate post-deployment association resource.
+
+Module-managed NSGs and their security rules are created before their IDs are used for subnet configuration. This supports deployments subject to policies that require an NSG during subnet creation.
+
+Existing deployments can continue without enabling NSG creation. When opting in on an existing deployment, review the Terraform plan to confirm the intended NSG additions and in-place subnet updates.
+
+Changing security rules or associations can affect network connectivity. Review the configured rules before applying changes.
+
+See the ./examples/network-security-groups for a complete configuration demonstrating the supported association mechanisms.
