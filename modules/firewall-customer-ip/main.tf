@@ -227,15 +227,15 @@ resource "azapi_resource" "this" {
 
 module "avm_interfaces" {
   source  = "Azure/avm-utl-interfaces/azure"
-  version = "0.9.0"
+  version = "0.10.1"
 
-  location = var.location
   diagnostic_settings_v2 = {
     for key, setting in var.diagnostic_settings : key => merge(setting, {
       name = coalesce(setting.name, "diag-${var.name}")
     })
   }
   enable_telemetry                 = var.enable_telemetry
+  location                         = var.location
   lock                             = var.lock
   role_assignment_definition_scope = azapi_resource.this.id
   role_assignments                 = var.role_assignments

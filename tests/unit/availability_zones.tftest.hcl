@@ -37,7 +37,6 @@ mock_provider "azapi" {
               regionCategory = "Recommended"
               regionType     = "Physical"
             }
-            availabilityZoneMappings = null
           },
           {
             name        = "testnonrecommendedwithzones"
@@ -65,7 +64,7 @@ mock_provider "azapi" {
               regionCategory = "Other"
               regionType     = "Physical"
             }
-            availabilityZoneMappings = null
+            availabilityZoneMappings = []
           }
         ]
       }
