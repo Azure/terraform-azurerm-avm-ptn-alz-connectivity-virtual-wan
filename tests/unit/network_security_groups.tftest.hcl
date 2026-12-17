@@ -22,7 +22,7 @@ mock_provider "azurerm" {
     }
   }
 }
-mock_provider "modtm" {}
+
 mock_provider "random" {}
 
 override_module {
@@ -102,8 +102,8 @@ run "subnet_nsg_id_and_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -146,8 +146,8 @@ run "subnet_nsg_without_id_or_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -198,8 +198,8 @@ run "subnet_nsg_unknown_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -241,8 +241,8 @@ run "reserved_nsg_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -285,8 +285,8 @@ run "bastion_nsg_id_with_creation_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -334,8 +334,8 @@ run "bastion_nsg_unknown_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -381,8 +381,8 @@ run "bastion_override_with_bastion_nsg_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -419,8 +419,8 @@ run "bastion_external_subnet_nsg_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -459,8 +459,8 @@ run "bastion_external_subnet_selector_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -500,8 +500,8 @@ run "bastion_nsg_without_id_or_key_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -549,8 +549,8 @@ run "bastion_override_with_nsg_selector_rejected" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -586,6 +586,11 @@ run "dns_resolver_nsg_without_id_or_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "dns_resolver_nsg_unknown_key_rejected" {
@@ -622,6 +627,11 @@ run "dns_resolver_nsg_unknown_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "dns_resolver_override_with_nsg_selector_rejected" {
@@ -670,6 +680,11 @@ run "dns_resolver_override_with_nsg_selector_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "defaults_create_no_network_security_groups" {
@@ -702,6 +717,11 @@ run "defaults_create_no_network_security_groups" {
       length(output.network_security_group_resource_ids) == 0
     )
     error_message = "Default configuration must not create any NSGs."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -755,6 +775,11 @@ run "managed_nsg_created_and_output" {
   assert {
     condition     = output.network_security_group_resource_ids["hub1-workload"] == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/networkSecurityGroups/nsg-workload"
     error_message = "Explicit NSG resource ID verification: managed_nsg_created_and_output"
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -823,6 +848,11 @@ run "custom_subnet_managed_nsg_key" {
     condition     = module.virtual_network_side_car["hub1"].subnets["workload"].resource.body.properties.networkSecurityGroup.id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/networkSecurityGroups/nsg-workload"
     error_message = "Explicit NSG resource ID verification: custom_subnet_managed_nsg_key"
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "custom_subnet_existing_nsg_id" {
@@ -876,11 +906,23 @@ run "custom_subnet_existing_nsg_id" {
     condition     = module.virtual_network_side_car["hub1"].subnets["workload"].resource.body.properties.networkSecurityGroup.id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/networkSecurityGroups/nsg-existing"
     error_message = "Explicit NSG resource ID verification: custom_subnet_existing_nsg_id"
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bastion_managed_nsg_rules_and_association" {
   command   = apply
   state_key = "bastion_nsg"
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   override_module {
     target = module.bastion_public_ip["hub1"]
     outputs = {
@@ -1041,6 +1083,11 @@ run "bastion_managed_nsg_rules_and_association" {
     ])
     error_message = "All eight Bastion NSG rule properties must match the expected traffic requirements."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "dns_resolver_managed_nsg_key" {
@@ -1117,6 +1164,11 @@ run "dns_resolver_managed_nsg_key" {
     )
     error_message = "DNS Resolver delegation preserved: dns_resolver_managed_nsg_key"
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "dns_resolver_existing_nsg_id" {
@@ -1177,6 +1229,11 @@ run "dns_resolver_existing_nsg_id" {
       "Microsoft.Network/dnsResolvers"
     )
     error_message = "DNS Resolver delegation preserved: dns_resolver_existing_nsg_id"
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -1244,6 +1301,11 @@ run "dns_resolver_same_key_override_preserved" {
       "Microsoft.Network/dnsResolvers"
     )
     error_message = "DNS Resolver delegation preserved: dns_resolver_same_key_override_preserved"
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -1323,7 +1385,13 @@ run "multiple_hubs_nsg_key_isolation" {
     )
     error_message = "Identical NSG keys in different hubs must resolve to separate resources."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
+
 run "flattened_nsg_key_collision_rejected" {
   command = plan
 
@@ -1376,6 +1444,11 @@ run "flattened_nsg_key_collision_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "generated_bastion_nsg_key_collision_rejected" {
@@ -1433,6 +1506,11 @@ run "generated_bastion_nsg_key_collision_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "disabled_bastion_nsg_does_not_cause_key_collision" {
@@ -1501,6 +1579,11 @@ run "disabled_bastion_nsg_does_not_cause_key_collision" {
     )
     error_message = "A disabled automatic Bastion NSG must not prevent a valid user-defined NSG."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "malformed_subnet_nsg_id_rejected" {
@@ -1558,6 +1641,11 @@ run "malformed_subnet_nsg_id_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bastion_wrong_nsg_resource_type_rejected" {
@@ -1615,6 +1703,11 @@ run "bastion_wrong_nsg_resource_type_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "dns_wrong_nsg_resource_type_rejected" {
@@ -1672,6 +1765,11 @@ run "dns_wrong_nsg_resource_type_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "invalid_managed_nsg_parent_id_rejected" {
@@ -1729,6 +1827,11 @@ run "invalid_managed_nsg_parent_id_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "invalid_bastion_nsg_parent_id_rejected" {
@@ -1787,6 +1890,11 @@ run "invalid_bastion_nsg_parent_id_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "invalid_source_asg_id_rejected" {
@@ -1855,6 +1963,11 @@ run "invalid_source_asg_id_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "invalid_destination_asg_id_rejected" {
@@ -1923,6 +2036,11 @@ run "invalid_destination_asg_id_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "empty_subnet_nsg_key_rejected" {
@@ -1980,6 +2098,11 @@ run "empty_subnet_nsg_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "whitespace_bastion_nsg_key_rejected" {
@@ -2037,6 +2160,11 @@ run "whitespace_bastion_nsg_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "empty_dns_nsg_key_rejected" {
@@ -2094,6 +2222,11 @@ run "empty_dns_nsg_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "whitespace_managed_nsg_map_key_rejected" {
@@ -2151,8 +2284,12 @@ run "whitespace_managed_nsg_map_key_rejected" {
   }
 
   expect_failures = [var.virtual_hubs]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
-
 
 run "bastion_existing_nsg_id" {
   command   = apply
@@ -2191,6 +2328,13 @@ run "bastion_existing_nsg_id" {
     }
   }
 
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   override_module {
     target = module.bastion_public_ip["hub1"]
     outputs = {
@@ -2219,6 +2363,11 @@ run "bastion_existing_nsg_id" {
   }
 
 
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bastion_managed_nsg_key" {
@@ -2262,6 +2411,13 @@ run "bastion_managed_nsg_key" {
     }
   }
 
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   override_module {
     target = module.bastion_public_ip["hub1"]
     outputs = {
@@ -2295,6 +2451,11 @@ run "bastion_managed_nsg_key" {
   }
 
 
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bastion_subnet_override_nsg_preserved" {
@@ -2342,6 +2503,13 @@ run "bastion_subnet_override_nsg_preserved" {
     }
   }
 
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   override_module {
     target = module.bastion_public_ip["hub1"]
     outputs = {
@@ -2370,6 +2538,11 @@ run "bastion_subnet_override_nsg_preserved" {
   }
 
 
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bastion_custom_nsg_outbound_ports" {
@@ -2410,6 +2583,13 @@ run "bastion_custom_nsg_outbound_ports" {
     }
   }
 
+  override_resource {
+    target = module.bastion_host["hub1"].azapi_resource.bastion[0]
+    values = {
+      output = { properties = { dnsName = "bastion.example.test" } }
+    }
+  }
+
   override_module {
     target = module.bastion_public_ip["hub1"]
     outputs = {
@@ -2447,5 +2627,10 @@ run "bastion_custom_nsg_outbound_ports" {
       local.bastion_network_security_group_rules["hub1"].allow_ssh_rdp_outbound.destination_port_ranges
     ) == toset(["2222", "3390"])
     error_message = "Bastion must preserve custom SSH and RDP outbound ports."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }

@@ -11,8 +11,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -95,8 +93,8 @@ run "default_uses_generated_sidecar_subnet" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -134,8 +132,8 @@ run "existing_subnet_with_sidecar_enabled" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -181,8 +179,8 @@ run "existing_subnet_with_sidecar_disabled" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -213,8 +211,8 @@ run "sidecar_disabled_without_subnet_keeps_bastion_off" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -235,8 +233,8 @@ run "rejects_subnet_not_named_azurebastionsubnet" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }
 
@@ -258,7 +256,7 @@ run "rejects_subnet_id_with_subnet_address_prefix" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
-    random  = random
+
+    random = random
   }
 }

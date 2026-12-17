@@ -15,8 +15,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -105,7 +103,6 @@ run "route_map_defaults" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -134,7 +131,6 @@ run "route_map_accepts_operational_inputs" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -154,7 +150,6 @@ run "route_map_ignore_body_changes_rejects_empty_path" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }

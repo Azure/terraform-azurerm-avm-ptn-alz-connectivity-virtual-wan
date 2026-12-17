@@ -1,5 +1,5 @@
 # Regression test for Azure/Azure-Landing-Zones#4277.
-# Verifies an imported sidecar VNet keeps its Azure-returned subnets and vWAN-managed peerings.
+# Verifies imported sidecar plans omit child collections and retain resource identities.
 
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
@@ -33,8 +33,6 @@ mock_provider "azurerm" {
     }
   }
 }
-
-mock_provider "modtm" {}
 
 mock_provider "random" {}
 
@@ -122,13 +120,13 @@ run "first_post_import_plan" {
   state_key = "imported_sidecar"
 
   assert {
-    condition     = try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.subnets), "") == jsonencode(run.seed_imported_sidecar_state.imported_subnets)
-    error_message = "The first B4 plan must preserve the complete Azure-returned parent subnet collection."
+    condition     = !can(module.virtual_network_side_car["hub1"].resource.body.properties.subnets)
+    error_message = "The first post-import plan must omit the parent subnet collection."
   }
 
   assert {
-    condition     = try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings), "") == jsonencode(run.seed_imported_sidecar_state.imported_peerings)
-    error_message = "The first B4 plan must preserve the complete Azure-managed RemoteVnetToHubPeering collection."
+    condition     = !can(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings)
+    error_message = "The first post-import plan must omit the parent peering collection."
   }
 
   assert {
@@ -141,7 +139,6 @@ run "first_post_import_plan" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -152,7 +149,6 @@ run "apply_candidate" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -173,16 +169,17 @@ run "unrelated_tag_plan" {
 
   assert {
     condition = (
-      try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.subnets), "") == jsonencode(run.seed_imported_sidecar_state.imported_subnets) &&
-      try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings), "") == jsonencode(run.seed_imported_sidecar_state.imported_peerings) &&
+      !can(module.virtual_network_side_car["hub1"].resource.body.properties.subnets) &&
+      !can(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings) &&
+      module.virtual_network_side_car["hub1"].resource_id == run.seed_imported_sidecar_state.virtual_network_resource_id &&
+      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id &&
       module.virtual_network_side_car["hub1"].resource.tags.regression == "after-import"
     )
-    error_message = "A later tag plan must retain both imported child collections."
+    error_message = "A later tag plan must omit child collections, preserve resource identities, and update the tag."
   }
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -203,7 +200,6 @@ run "apply_tag_update" {
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
@@ -224,16 +220,17 @@ run "second_plan_is_idempotent" {
 
   assert {
     condition = (
-      try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.subnets), "") == jsonencode(run.seed_imported_sidecar_state.imported_subnets) &&
-      try(jsonencode(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings), "") == jsonencode(run.seed_imported_sidecar_state.imported_peerings) &&
-      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id
+      !can(module.virtual_network_side_car["hub1"].resource.body.properties.subnets) &&
+      !can(module.virtual_network_side_car["hub1"].resource.body.properties.virtualNetworkPeerings) &&
+      module.virtual_network_side_car["hub1"].resource_id == run.seed_imported_sidecar_state.virtual_network_resource_id &&
+      module.virtual_network_side_car["hub1"].subnets["workload"].resource_id == run.seed_imported_sidecar_state.subnet_resource_id &&
+      module.virtual_network_side_car["hub1"].resource.tags.regression == "after-import"
     )
-    error_message = "Subsequent plans must preserve imported collections and the separately managed subnet."
+    error_message = "Subsequent plans must omit child collections and preserve resource identities and tags."
   }
   providers = {
     azapi   = azapi
     azurerm = azurerm
-    modtm   = modtm
     random  = random
   }
 }
