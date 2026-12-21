@@ -16,7 +16,7 @@ provider "azurerm" {
 data "azurerm_client_config" "current" {}
 
 module "config" {
-  source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v12.0.0"
+  source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v17.7.0"
 
   custom_replacements             = var.custom_replacements
   starter_locations               = var.starter_locations
