@@ -312,10 +312,12 @@ inventory of the subscription, so the identity needs subscription-scoped read ac
   unset attributes arrive and which resources consume the values. An attribute you leave unset now
   arrives as null, and each receiving resource keeps its own default. In v0.19.0 the root default of
   60m for create, update and delete reached the customer-IP firewall, so with no `timeouts` set that
-  firewall now uses 90m for those operations. Read stays 5m. Set `timeouts` at the root to keep a fixed
-  value. The resource group, the Virtual WAN, the route tables, the hubs, the BGP connections, the
-  routing intent and both firewall modes consume both inputs. The hub and firewall tag writers get
-  `retry` only. The AVM telemetry records get neither. The firewall policies receive the root
+  firewall now uses 90m for those operations. Read stays 5m. A root `timeouts` value reaches every
+  receiving resource, so setting 60m to keep the old customer-IP value also changes the managed-IP
+  firewall. The resources that consume both inputs include the resource group, the Virtual WAN, the
+  route tables, the hubs, the hub connections, the gateways, the BGP connections, the routing intent
+  and both firewall modes. The tag writers on the hubs, the firewalls and the gateways get `retry` only.
+  The AVM telemetry records get neither. The firewall policies receive the root
   `timeouts`, with 60m and 5m filled in for unset attributes, but not the root `retry`. They keep the
   retry default of the firewall policy module.
 - A labelled `virtual_hub_route_table` with no `routes` now plans. Before this fix it failed with
