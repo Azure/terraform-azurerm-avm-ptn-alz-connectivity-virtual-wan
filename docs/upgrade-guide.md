@@ -104,9 +104,10 @@ needs no change. The submodules keep the floors they had, with one exception.
 `modules/site-to-site-gateway-connection` raised its floor from `~> 1.7` in v0.19.0 to `~> 1.11`,
 because it sends the per-link pre-shared key through AzAPI's write-only `sensitive_body` and
 write-only attributes do not exist before Terraform 1.11. That floor applies even when you leave
-`ignore_body_changes` empty. If you call that submodule directly, use Terraform 1.11 or later. For the
-other submodules, a non-empty `ignore_body_changes`, which is also write-only, needs Terraform 1.11 or
-later.
+`ignore_body_changes` empty. `modules/virtual-wan` calls that submodule, so a direct call of
+`modules/virtual-wan` also needs Terraform 1.11 or later. The other submodules keep their declared
+floors, but a non-empty `ignore_body_changes`, which is also write-only, needs Terraform 1.11 or later
+in any of them.
 
 ### 3. Pass the required `azapi` provider
 
@@ -307,11 +308,12 @@ inventory of the subscription, so the identity needs subscription-scoped read ac
 
 ## Other changes in this release
 
-- Root `retry` and `timeouts` now reach the resources of `module.virtual_wan` that accept them,
-  including both firewall modes. The AVM telemetry records do not receive them. An attribute you leave unset arrives as null, and each receiving module keeps
-  its own default, so nothing changes if you set neither. The firewall keeps 90m for create, update
-  and delete and 5m for read. The firewall policies do not receive root `retry`. They keep the
-  default of the firewall policy module.
+- Root `retry` and `timeouts` now reach `module.virtual_wan`. It passes them to the resource group, the
+  Virtual WAN, the route tables, the hubs and both firewall modes. The hub and firewall tag writers get
+  `retry` only. The AVM telemetry records get neither. An attribute you leave unset arrives as null, and
+  each receiving resource keeps its own default, so nothing changes if you set neither. The firewall keeps
+  90m for create, update and delete and 5m for read. The firewall policies do not receive root `retry`.
+  They keep the default of the firewall policy module.
 - A labelled `virtual_hub_route_table` with no `routes` now plans. Before this fix it failed with
   `Cannot use a null value in for_each`. The defect has existed since v0.16.1. Configurations that
   worked before see no change.
@@ -408,14 +410,16 @@ Three kinds of evidence exist and they are not interchangeable:
 - **`properties.natRules` on VPN gateways is unmeasured** beyond plan level.
 - **Keep the subscription in your hub resource group ID equal to the subscription of your `azapi`
   provider.** The Virtual WAN and the hubs are placed by the `azapi` provider. The DDoS plan, the DNS
-  resolver, Bastion and its public IP take their subscription from the hub's resource group ID, which
-  the module writes in lower case whatever case you supply. That ID is `default_parent_id`, or
-  `hub.parent_id` when `default_parent_id` is not set. The DDoS plan uses the primary hub. v0.19.0 took
+  resolver, Bastion and its public IP take their subscription from the hub's resource group ID. The
+  module writes only the subscription GUID of that ID in lower case, whatever case you supply, and keeps
+  the resource group name as given. That ID is `default_parent_id`, or `hub.parent_id` when
+  `default_parent_id` is not set. The DDoS plan uses the primary hub. v0.19.0 took
   the subscription for these objects from the provider's client configuration and ignored the one in
   the ID. Compare the planned `parent_id` of each of these objects with the one in state. If they
   differ, because the subscription or the resource group changed or because state holds a different
-  case, the upgrade plans a replacement of that object. The live upgrade runs used one subscription per hub, equal to the provider's. The
-  firewall policies take only the resource group name and use the provider's subscription.
+  case, the upgrade plans a replacement of that object. The live upgrade runs used one subscription
+  per hub, equal to the provider's. The firewall policies take only the resource group name and use
+  the provider's subscription.
 - **ExpressRoute connections send an empty routing configuration when you set no `routing`.** The
   module does not read the existing routing first, as it does for hub virtual network, VPN and
   Point-to-Site connections. A connection that carries route tables or route maps set outside this
