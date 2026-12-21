@@ -179,8 +179,8 @@ needs AzureRM for its remote Accelerator config-templating utility, not for
 resource-group or vWAN provisioning. Removing that provider would break the
 utility's `azurerm_client_config` read.
 
-The inspected Accelerator revision is
-[`8efcb61c4dc856c7a7c0f227d0aaf5fe39d28661`](https://github.com/Azure/alz-terraform-accelerator/tree/8efcb61c4dc856c7a7c0f227d0aaf5fe39d28661/templates/platform_landing_zone/modules/config-templating).
+The inspected Accelerator revision is `v12.0.0`,
+[`5397d4394820ea190557ec78f0bfac1958d6114e`](https://github.com/Azure/alz-terraform-accelerator/tree/5397d4394820ea190557ec78f0bfac1958d6114e/templates/platform_landing_zone/modules/config-templating).
 Its `data.tf` reads the client configuration, and `locals.config.tf` uses the
 tenant ID when the root management-group input is empty. AzAPI can provide that
 value, so this is a residual upstream dependency, not an AzAPI capability
