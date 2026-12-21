@@ -308,12 +308,16 @@ inventory of the subscription, so the identity needs subscription-scoped read ac
 
 ## Other changes in this release
 
-- Root `retry` and `timeouts` now reach `module.virtual_wan`. It passes them to the resource group, the
-  Virtual WAN, the route tables, the hubs and both firewall modes. The hub and firewall tag writers get
-  `retry` only. The AVM telemetry records get neither. An attribute you leave unset arrives as null, and
-  each receiving resource keeps its own default, so nothing changes if you set neither. The firewall keeps
-  90m for create, update and delete and 5m for read. The firewall policies do not receive root `retry`.
-  They keep the default of the firewall policy module.
+- Root `retry` and `timeouts` already reached `module.virtual_wan` in v0.19.0. This release changes how
+  unset attributes arrive and which resources consume the values. An attribute you leave unset now
+  arrives as null, and each receiving resource keeps its own default. In v0.19.0 the root default of
+  60m for create, update and delete reached the customer-IP firewall, so with no `timeouts` set that
+  firewall now uses 90m for those operations. Read stays 5m. Set `timeouts` at the root to keep a fixed
+  value. The resource group, the Virtual WAN, the route tables, the hubs, the BGP connections, the
+  routing intent and both firewall modes consume both inputs. The hub and firewall tag writers get
+  `retry` only. The AVM telemetry records get neither. The firewall policies receive the root
+  `timeouts`, with 60m and 5m filled in for unset attributes, but not the root `retry`. They keep the
+  retry default of the firewall policy module.
 - A labelled `virtual_hub_route_table` with no `routes` now plans. Before this fix it failed with
   `Cannot use a null value in for_each`. The defect has existed since v0.16.1. Configurations that
   worked before see no change.
