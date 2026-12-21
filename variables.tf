@@ -348,9 +348,9 @@ variable "timeouts" {
   })
   default     = {}
   description = <<DESCRIPTION
-(Optional) Timeouts for the resource operations, cascaded to every AzAPI resource this module and its submodules create.
+(Optional) Timeouts for the resource operations of the Virtual WAN submodule and its children, the sidecar virtual networks, the route maps and the firewall policies. The other modules this module calls, such as the DNS resolvers, the DDoS protection plan, the private DNS zones and the bastion hosts, keep their own timeouts.
 
-Any attribute left unset keeps the default of the resource that receives it. The sidecar virtual networks, the route maps and the firewall policies default to create 60m, read 5m, update 60m, delete 60m (see `locals.timeouts.tf`). The Virtual WAN submodule and its children fall back per resource to the timeout of the `azurerm` resource each replaced, for example 90m for a firewall create, update and delete. An attribute you set applies everywhere.
+Any attribute left unset keeps the default of the resource that receives it. The sidecar virtual networks, the route maps and the firewall policies default to create 60m, read 5m, update 60m, delete 60m (see `locals.timeouts.tf`). The Virtual WAN submodule and its children fall back per resource to the timeout of the `azurerm` resource each replaced, for example 90m for a firewall create, update and delete. An attribute you set applies to every resource that receives this input.
 DESCRIPTION
 }
 

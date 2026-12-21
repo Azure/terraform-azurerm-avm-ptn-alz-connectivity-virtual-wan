@@ -35,7 +35,7 @@ Keys must be stable and known at plan time; public IP resource IDs and the hub I
 | Nonempty | Positive count | Rejected: modes cannot be mixed |
 | Empty | `"0"` | Rejected: not a no-public-IP mode |
 
-`vhub_public_ip_count` retains its published string type. Negative, fractional and nonnumeric counts are rejected. Existing managed firewalls stay on their original AzureRM 4 resource and diagnostic-setting addresses, including the historical moved-block chain. Their count increases/decreases continue to use AzureRM's retained-address behavior; they do not migrate provider or require user state commands. The module automatically records each firewall's original mode in a state-only `terraform_data` resource.
+`vhub_public_ip_count` retains its published string type. Negative, fractional and nonnumeric counts are rejected. Existing managed firewalls and their diagnostic settings move from `azurerm_firewall` and `azurerm_monitor_diagnostic_setting` to AzAPI resources through `moved` blocks in the module, so no state commands are needed. A change to `vhub_public_ip_count` is sent as `properties.hubIPAddresses.publicIPs.count` on the firewall. The module automatically records each firewall's original mode in a state-only `terraform_data` resource.
 
 Customer mode requires a Standard or Premium firewall, a Standard hub, and Standard/Regional static IPv4 public IPs in the same subscription and region. An IP must be unassociated or already associated with this exact firewall. The module reads, but does not own or delete, supplied IP resources. Existing firewall policy references, including `firewall_policy.base_policy_id`, and the original firewall output shapes are preserved. Public-IP outputs contain address strings, not resource IDs.
 

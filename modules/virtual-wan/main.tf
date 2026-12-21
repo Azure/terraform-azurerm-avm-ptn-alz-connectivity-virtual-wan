@@ -23,15 +23,6 @@ resource "azapi_resource" "rg" {
   # removal breached that MUST and is RETRACTED. `[]` is the right value -- nothing
   # reads this resource's `.output`, and the computed-output rule keeps a computed `.output` out of a
   # module output.
-  #
-  # 🔴 It is paired with the `ignore_changes` entry below and must stay paired. The
-  # attribute carries NO `skip_on` tag (`azapi_resource.go` L77), so at ADOPTION a `null`
-  # state against a `[]` config is a difference that alone defeats
-  # `skip.CanSkipExternalRequest` and PUTs the stale `state.body`. `ignore_changes` keeps the
-  # prior value, so there is no such diff.
-  #
-  # 🔴 A FUTURE CHANGE TO THIS EXPORT LIST NEEDS ITS OWN MIGRATION: `ignore_changes` pins
-  # the prior value, so a new list is a no-op until a state operation is performed.
   response_export_values = []
   retry                  = local.retry
   # Preserved verbatim from the AzureRM resource, including the `try`: `var.tags` defaults
@@ -71,15 +62,6 @@ resource "azapi_resource" "virtual_wan" {
   # removal breached that MUST and is RETRACTED. `[]` is the right value -- nothing
   # reads this resource's `.output`, and the computed-output rule keeps a computed `.output` out of a
   # module output.
-  #
-  # 🔴 It is paired with the `ignore_changes` entry below and must stay paired. The
-  # attribute carries NO `skip_on` tag (`azapi_resource.go` L77), so at ADOPTION a `null`
-  # state against a `[]` config is a difference that alone defeats
-  # `skip.CanSkipExternalRequest` and PUTs the stale `state.body`. `ignore_changes` keeps the
-  # prior value, so there is no such diff.
-  #
-  # 🔴 A FUTURE CHANGE TO THIS EXPORT LIST NEEDS ITS OWN MIGRATION: `ignore_changes` pins
-  # the prior value, so a new list is a no-op until a state operation is performed.
   response_export_values = []
   retry                  = local.retry
   # ARM persisted this property in the recorded 2025-07-01 probe, despite AzAPI's
