@@ -40,8 +40,8 @@ and review all ARM writes against the existing configuration before approving ap
 
 > ⚠️ **Starter releases up to and including v17.6.0 pass only `azurerm`.** If yours is one of them,
 > open `main.connectivity.virtual.wan.tf` in your generated root and replace the `providers` map in
-> the `module "virtual_wan"` call by hand before you plan. Without it, every resource lands in the
-> wrong subscription and the upgrade plans as a full replacement:
+> the `module "virtual_wan"` call by hand before you plan. Without it, the Virtual WAN, the hubs and
+> the objects under them are planned in the wrong subscription and the upgrade plans their replacement:
 >
 > ```hcl
 > providers = {
@@ -50,8 +50,9 @@ and review all ARM writes against the existing configuration before approving ap
 > ```
 >
 > Remove the `azurerm` line. This release declares no `azurerm` provider, so Terraform reports
-> `Reference to undefined provider` if you keep it. Keep the root `azurerm` provider blocks, because
-> other starter modules still use them.
+> `Reference to undefined provider` if you keep it. Terraform 1.17 shows it as a warning and the plan
+> still succeeds, but the entry does nothing, so remove it. Keep the root `azurerm` provider blocks,
+> because other starter modules still use them.
 
 ## If you call this module directly
 
@@ -126,8 +127,9 @@ module "virtual_wan" {
 }
 ```
 
-The module no longer declares an `azurerm` provider. Remove `azurerm` from the `providers` map;
-Terraform reports `Reference to undefined provider` if you keep it.
+The module no longer declares an `azurerm` provider. Remove `azurerm` from the `providers` map.
+Terraform reports `Reference to undefined provider` if you keep it. Terraform 1.17 shows it as a
+warning and the plan still succeeds, but the entry does nothing.
 
 If you have no `azapi` provider for that subscription yet, declare one with
 `alias = "connectivity"` and `subscription_id = var.subscription_ids["connectivity"]`.
@@ -223,9 +225,11 @@ Three plan shapes have known causes:
 
 ### 1. The `azapi` provider must be passed to the module call
 
-See [step 3](#3-pass-the-required-azapi-provider). Omitting it points every resource
-at the wrong subscription and plans a replace of all of them, with
-`replace_paths = [["parent_id"]]`. The `moved` blocks do not protect you from this.
+See [step 3](#3-pass-the-required-azapi-provider). Omitting it points the Virtual WAN, the hubs and
+the objects under them, such as firewalls and hub connections, at the wrong subscription. The plan
+replaces them with `replace_paths = [["parent_id"]]`. In the measured one-hub upgrade the DDoS plan,
+DNS resolver, firewall policy and sidecar network stayed unchanged, because they take their
+subscription from the hub. The `moved` blocks do not protect you from this.
 
 ### 2. The `resource` output of `modules/firewall` and `modules/route-map`
 
