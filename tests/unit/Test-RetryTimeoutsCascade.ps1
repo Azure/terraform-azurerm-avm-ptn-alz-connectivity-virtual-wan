@@ -15,21 +15,22 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dir = 'tests/unit/fixtures/cascade-observe'
 
 $managed = 'module.virtual_wan[0].module.firewalls.azapi_resource.fw["hub"]'
+$managedUpdate = 'module.virtual_wan[0].module.firewalls.azapi_update_resource.fw["hub"]'
 $customer = 'module.virtual_wan[0].module.firewalls.module.customer_firewalls["hub"].azapi_resource.this'
 $wan = 'module.virtual_wan[0].azapi_resource.virtual_wan[0]'
 
 $defaultTimeouts = 'timeouts \{\s*create = "90m"\s*delete = "90m"\s*read\s*= "5m"\s*update = "90m"\s*\}'
 $explicitTimeouts = 'timeouts \{\s*create = "11m"\s*delete = "13m"\s*read\s*= "5m"\s*update = "90m"\s*\}'
-$defaultRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"ReferencedResourceNotProvisioned",?\s*\]\s*interval_seconds\s*= 10\s*max_interval_seconds\s*= 180'
-$explicitRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"CallerRegex",?\s*\]\s*interval_seconds\s*= 3\s*max_interval_seconds\s*= 30'
+$defaultRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"ReferencedResourceNotProvisioned",?\s*\]\s*interval_seconds\s*= 10\s*max_interval_seconds\s*= 180(?!\d)'
+$explicitRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"CallerRegex",?\s*\]\s*interval_seconds\s*= 3\s*max_interval_seconds\s*= 30(?!\d)'
 $wanExplicit = 'timeouts \{\s*create = "11m"\s*delete = "13m"'
 
 # run -> @{ Address; Absent; Patterns }
 $expect = [ordered]@{
-    managed_default   = @{ Address = $managed; Absent = $customer; Patterns = @($defaultRetry, $defaultTimeouts) }
-    managed_explicit  = @{ Address = $managed; Absent = $customer; Patterns = @($explicitRetry, $explicitTimeouts); Extra = @{ Address = $wan; Patterns = @($wanExplicit, '"CallerRegex"') } }
-    customer_default  = @{ Address = $customer; Absent = $managed; Patterns = @($defaultRetry, $defaultTimeouts) }
-    customer_explicit = @{ Address = $customer; Absent = $managed; Patterns = @($explicitRetry, $explicitTimeouts); Extra = @{ Address = $wan; Patterns = @($wanExplicit, '"CallerRegex"') } }
+    managed_default   = @{ Address = $managed; Absent = $customer; Patterns = @($defaultRetry, $defaultTimeouts); Update = @{ Address = $managedUpdate; Patterns = @($defaultRetry) } }
+    managed_explicit  = @{ Address = $managed; Absent = $customer; Patterns = @($explicitRetry, $explicitTimeouts); Extra = @{ Address = $wan; Patterns = @($wanExplicit, '"CallerRegex"') }; Update = @{ Address = $managedUpdate; Patterns = @($explicitRetry) } }
+    customer_default  = @{ Address = $customer; Absent = $managed; AbsentAlso = $managedUpdate; Patterns = @($defaultRetry, $defaultTimeouts) }
+    customer_explicit = @{ Address = $customer; Absent = $managed; AbsentAlso = $managedUpdate; Patterns = @($explicitRetry, $explicitTimeouts); Extra = @{ Address = $wan; Patterns = @($wanExplicit, '"CallerRegex"') } }
 }
 
 function Get-RunSection([string]$Text, [string]$Name) {
@@ -56,14 +57,17 @@ function Test-Cascade([string]$Output) {
         $e = $expect[$name]
         $section = Get-RunSection $Output $name
         if (-not $section) { $failed += "${name}: run missing or duplicated"; continue }
-        if ((Get-ResourceBlock $section $e.Absent).Count -ne 0) { $failed += "${name}: unexpected address $($e.Absent)" }
+        foreach ($absent in @($e.Absent, $e.AbsentAlso | Where-Object { $_ })) {
+            if ((Get-ResourceBlock $section $absent).Count -ne 0) { $failed += "${name}: unexpected address $absent" }
+        }
         $targets = @(@{ Address = $e.Address; Patterns = $e.Patterns })
         if ($e.Extra) { $targets += $e.Extra }
+        if ($e.Update) { $targets += $e.Update }
         foreach ($t in $targets) {
             $block = Get-ResourceBlock $section $t.Address
             if ($block.Count -ne 1) { $failed += "${name}: $($t.Address) found $($block.Count) times, expected 1"; continue }
             foreach ($pattern in $t.Patterns) {
-                if ($block.Text -notmatch $pattern) { $failed += "${name}: $($t.Address) has no match for $pattern" }
+                if ($block.Text -cnotmatch $pattern) { $failed += "${name}: $($t.Address) has no match for $pattern" }
             }
         }
     }

@@ -8,7 +8,7 @@ mock_provider "azapi" {
   mock_data "azapi_resource_action" {
     defaults = {
       output = {
-        value = [for name in ["eastus", "eastus2", "westus2", "centralus", "italynorth", "swedencentral", "uksouth", "ukwest"] : {
+        value = [for name in ["eastus", "eastus2", "westus2", "centralus", "italynorth", "swedencentral", "uksouth", "ukwest", "westeurope", "northeurope"] : {
           name        = name
           displayName = name
           metadata = {

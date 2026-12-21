@@ -1,6 +1,6 @@
 # Upgrade guide: moving this module from AzureRM to AzAPI
 
-This guide covers the upgrade to **v0.19.0**. This release replaces every `hashicorp/azurerm` resource this module declares with `Azure/azapi`
+This guide covers the upgrade from v0.19.0 and earlier releases to the release that contains this change. The code sample in step 3 writes it as `0.20.0`; the maintainers set the final number. v0.19.0 still declares AzureRM resources for the Virtual WAN core, so it is a starting point and not the target. This release replaces every `hashicorp/azurerm` resource this module declares with `Azure/azapi`
 equivalents. The intended upgrade preserves your Virtual WAN, hubs, gateways, connections,
 VPN sites and firewall through `moved` blocks. Confirm that preservation in the plan and ARM readback;
 the presence of a move block alone is not proof.
@@ -9,27 +9,22 @@ Plan with Terraform's default refresh. Never use `-refresh=false`; the
 [Known limitations](#known-limitations) section explains why. Stop if the plan shows a destroy or
 replacement of a Virtual WAN object. Do not approve it.
 
-## Draft child-module pins
+## Child module versions
 
-The draft uses immutable commits from the existing `Git-PrinceNagar` forks until
-the child modules have compatible registry releases:
+This release consumes five child modules from the Registry:
 
-| Child | Commit |
+| Child | Version |
 |---|---|
-| Firewall policy | `8a1086ea84efd6db650d4c7cdb54414175f21587` |
-| DNS resolver | `15f11c1019fcf0d81eb30dfd305a37a99b86d2a5` |
-| DDoS protection plan | `643795612a4f2147b14e475be65918036601b736` |
-| Public IP address | `38014e6831db544cad1105e33b9f4bfebcb36dab` |
-| Bastion host | `27407b87ebfc7f8da03babc0b31f014bc253707d` |
+| Firewall policy | `0.4.0` |
+| DNS resolver | `0.9.0` |
+| DDoS protection plan | `0.4.0` |
+| Public IP address | `0.3.0` |
+| Bastion host | `0.11.0` |
 
-The Bastion child pins the same Public IP commit. These updates retain the
-inputs and output attributes consumed by this wrapper. They include DDoS
-role-assignment condition clearing with JSON nulls, DNS Dynamic endpoints that
-leave address assignment to Azure without a list lookup, and Public IP
-`ignore_body_changes` handling that is no longer lifecycle-ignored. Bastion's
-zone documentation and convergence checker are also updated. Use the child
-upgrade guides for their limitations; child-level live checks do not establish
-a full vWAN upgrade at this combined revision.
+The DNS resolver, DDoS protection plan, Public IP and Bastion children take a required `parent_id`. This
+module builds it from the hub's resource group ID, so callers of this module pass nothing new. See the
+known limitation on the hub subscription below. Use the child upgrade guides for their limitations.
+Child-level live checks do not establish a full vWAN upgrade.
 
 ## If you use the ALZ Landing Zones Accelerator
 
@@ -93,21 +88,23 @@ of an existing example estate.
 The supported starting point is **`v0.12.0` or later**. That release introduced
 `modules/virtual-wan/` and its eight `moved` blocks, which this release's moves build on.
 
-If you are **below v0.12.0**, upgrade in two steps. First move to **v0.17.2**, the final
-AzureRM release. Apply it, confirm `No changes.`, then run this upgrade as a separate change.
+If you are **below v0.12.0**, upgrade in two steps. First move to **v0.19.0**, the last release
+before this change. Apply it, confirm `No changes.`, then run this upgrade as a separate change.
 Do not combine the hops; a `moved` block cannot cross resource types.
 
-v0.17.2 and v0.18.0 are both direct starting points. The same `moved` blocks apply to both. If you
+v0.17.2, v0.18.0 and v0.19.0 are all direct starting points. The same `moved` blocks apply to them. If you
 use the v0.18.0 `ignore_body_changes` keys `virtual_hubs_firewalls`,
 `virtual_hubs_firewalls_diagnostic_settings` or `virtual_hubs_route_maps`, you can keep them. This
 release accepts them as deprecated aliases and merges them into the new keys.
 
-### 2. Raise your Terraform floor to 1.11
+### 2. Check your Terraform floor
 
-`modules/site-to-site-gateway-connection` declares `required_version = "~> 1.11"`. It sends the
-per-link pre-shared key through AzAPI's write-only `sensitive_body`, and write-only attributes do not
-exist before Terraform 1.11, so a 1.10 CLI fails while loading the provider schema at plan time.
-**The floor binds every caller, whether or not you set a key.**
+The root module requires Terraform 1.12 or later, as v0.19.0 did, so a caller of the root module
+needs no change. The submodules keep the floors they had. `modules/site-to-site-gateway-connection`
+declares `required_version = "~> 1.11"`, because it sends the per-link pre-shared key through AzAPI's
+write-only `sensitive_body` and write-only attributes do not exist before Terraform 1.11. If you call a
+submodule directly and pass a non-empty `ignore_body_changes`, which is also write-only, use Terraform
+1.11 or later.
 
 ### 3. Pass the required `azapi` provider
 
@@ -118,7 +115,7 @@ Resource placement used to come from the `azurerm` provider you passed. It now c
 ```hcl
 module "virtual_wan" {
   source  = "Azure/avm-ptn-alz-connectivity-virtual-wan/azurerm"
-  version = "0.19.0"
+  version = "0.20.0" # the release that contains this change
   # ... your existing inputs, unchanged
 
   providers = {
@@ -207,6 +204,11 @@ one re-planned to `No changes.` after apply:
 
 The adds include a state-only `terraform_data.public_ip_mode` marker per firewall.
 
+With telemetry enabled, the AzAPI telemetry records (`*.telemetry[0]`) update in place on every plan,
+because their body holds the plan timestamp. A re-plan that changes only those records is clean. An
+upgrade from a release before v0.19.0 can also create these records. The counts in the table were
+measured before telemetry used AzAPI and show the module resources only.
+
 Three plan shapes have known causes:
 
 | what you see | cause | what to do |
@@ -219,7 +221,8 @@ Three plan shapes have known causes:
 
 1. Read the resources and their children back from ARM and compare functional properties with
    your pre-apply readback, including values that were unknown in the plan.
-2. Re-plan **with a normal refresh** and confirm `No changes.`
+2. Re-plan **with a normal refresh** and confirm `No changes.`, apart from in-place updates of the
+   `*.telemetry[0]` records.
 
 ## Breaking changes
 
@@ -299,7 +302,7 @@ The mode is recorded in state and cannot be changed by a normal apply: moving an
 and customer modes fails with an error and needs a separately planned migration. Customer mode reads the firewall
 inventory of the subscription, so the identity needs subscription-scoped read access on `Microsoft.Network/azureFirewalls`.
 
-## Other changes in v0.19.0
+## Other changes in this release
 
 - Root `retry` and `timeouts` now reach `module.virtual_wan` and all of its resources, including
   both firewall modes. An attribute you leave unset arrives as null, and each receiving module keeps
@@ -321,7 +324,8 @@ inventory of the subscription, so the identity needs subscription-scoped read ac
    `has moved to` line for each of your Virtual WAN objects.
 3. Save the live objects before and after with `az rest --method get` on each object ID (same `api-version`) and
    compare them leaf by leaf; `etag` and `provisioningState` are expected to differ.
-4. Apply the saved plan, then re-plan and expect `No changes.`
+4. Apply the saved plan, then re-plan and expect `No changes.`, apart from in-place updates of the
+   `*.telemetry[0]` records.
 5. The module's `terraform test` suites (`tests/unit`, `modules/*/tests`) cover input validation, the firewall
    customer-IP mode and the output shapes without any Azure access.
 
@@ -335,7 +339,13 @@ child-resource request rather than only the root local:
 ```powershell
 .\tests\unit\Test-Office365RootForwarding.ps1 -LogPath "$env:TEMP\office365-root.jsonl"
 .\tests\unit\Test-ExampleProviderDependencies.ps1 -OutputDirectory "$env:TEMP\vwan-example-checks"
+.\tests\unit\Test-RetryTimeoutsCascade.ps1
+.\tests\unit\Test-ParentIdCasing.ps1
 ```
+
+The last two read the state that `terraform test -verbose` prints, because a Terraform test cannot assert on
+the inputs of a nested module. They confirm that root `retry` reaches the firewall writers and that the
+subscription in the DDoS plan's `parent_id` is lower case.
 
 The example check initializes and validates every example, rejects unexpected
 AzureRM dependencies in the resolved provider graph, and runs plans with mocked
@@ -353,7 +363,11 @@ Three kinds of evidence exist and they are not interchangeable:
   v0.17.2 run with every optional feature also checked traffic after the upgrade: ping between spokes
   through the hub firewall, DNS through both resolver inbound endpoints, and a Bastion connection. It
   then ran a tag change on all objects and a full destroy. The five child modules were consumed from
-  pinned builds in those runs, not from published registry versions.
+  pinned builds in those runs, not from published registry versions. Three later runs upgraded from
+  v0.19.0 with the Registry versions of the child modules, each with a plan, an apply, a follow-up plan
+  and a comparison of the objects read back from ARM. They covered one hub, two hubs with VPN, ExpressRoute
+  and Point-to-Site gateways, DNS zones, a route table, BGP and routing intent, and one hub whose
+  provider is in a second subscription. All three were torn down afterwards.
 - **Mocked unit tests (`terraform test`).** They check input validation, the firewall customer-IP mode, output shapes
   and stable resource identity. They do **not** prove the AzureRM to AzAPI state move: mock providers cannot simulate
   a move across providers, so `tests/unit/firewall_upgrade.tftest.hcl` exercises only the AzAPI code.
@@ -389,6 +403,27 @@ Three kinds of evidence exist and they are not interchangeable:
 - **ExpressRoute connections have never been exercised against live ARM.** No provisioned circuit was
   available. The ExpressRoute gateway itself was exercised.
 - **`properties.natRules` on VPN gateways is unmeasured** beyond plan level.
+- **Keep the subscription in your hub resource group ID equal to the subscription of your `azapi`
+  provider, written in lower case.** The Virtual WAN and the hubs are placed by the `azapi` provider.
+  The DDoS plan, the DNS resolver, Bastion and its public IP take their subscription from the hub's
+  resource group ID, in lower case. That ID is `default_parent_id`, or `hub.parent_id` when
+  `default_parent_id` is not set. The DDoS plan uses the primary hub. v0.19.0 took the subscription
+  for these objects from the provider's client configuration and ignored the one in the ID. If the two
+  differ, or differ only in case from the value already in state, the upgrade plans a replacement of
+  those objects. The live upgrade runs used one subscription per hub, equal to the provider's. The
+  firewall policies take only the resource group name and use the provider's subscription.
+- **ExpressRoute connections send an empty routing configuration when you set no `routing`.** The
+  module does not read the existing routing first, as it does for hub virtual network, VPN and
+  Point-to-Site connections. A connection that carries route tables or route maps set outside this
+  module can lose them at the first write. This path was not exercised live. Set `routing` explicitly
+  and read the connection back after the apply.
+- **The tag writers need `Microsoft.Resources/tags/write`.** The upgrade adds tag writes on hubs,
+  firewalls, gateways and Point-to-Site VPN server configurations. A custom role that could update them
+  through `Microsoft.Network` alone fails on those writes.
+- **A `depends_on` on the module call can defer the module's reads.** If the target of the
+  `depends_on` has a pending change, Terraform defers the subscription lookups, `parent_id` becomes
+  unknown at plan time, and the plan can replace objects that it would otherwise update. Apply the
+  pending change first, or pass the dependency through an input.
 - **Other parallel writes can still fail a firewall policy update.** The module orders its hub tag
   writes after the firewall policies. It does not order other hub writes, such as a hub property change,
   against a policy write in the same apply. A change to a base policy that you own outside this module

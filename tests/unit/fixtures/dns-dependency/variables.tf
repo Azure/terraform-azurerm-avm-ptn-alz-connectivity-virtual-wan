@@ -29,7 +29,7 @@ variable "virtual_hubs" {
           existing = { name = "existing-in", subnet_name = "snet-existing", private_ip_allocation_method = "Dynamic", private_ip_address = null, tags = {}, merge_with_module_tags = false }
         }
         outbound_endpoints = {
-          custom = { name = "custom-out", subnet_name = "snet-custom-out", tags = {}, merge_with_module_tags = false }
+          custom = { name = "custom-out", subnet_name = "snet-custom-out", tags = {}, merge_with_module_tags = false, forwarding_ruleset = null }
         }
       }
     }

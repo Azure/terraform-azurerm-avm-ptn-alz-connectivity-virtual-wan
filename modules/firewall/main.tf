@@ -293,6 +293,7 @@ resource "azapi_update_resource" "fw" {
   # `ignore_changes` here: this address is never imported, so it is always
   # created fresh and the null-vs-`[]` adoption difference cannot arise.
   response_export_values = []
+  retry                  = var.retry
 
   # Same AzureRM defaults as the full writer; `azapi_update_resource` supports
   # create/read/update/delete on this block (`azapi_update_resource.go`
@@ -442,10 +443,8 @@ resource "azapi_update_resource" "fw" {
 # source -- including its `{}` normalisation, which is AzureRM parity:
 # `tags.Expand(nil)` returns a pointer to an EMPTY map and never nil.
 #
-# 🟡 `retry = var.retry`, matching `azapi_resource.fw` and
-# `azapi_resource.diagnostic_setting`. Note `azapi_update_resource.fw` above
-# carries NO retry at all; the module's convention for every other azapi
-# address is `var.retry`, so that is what a new address follows.
+# 🟡 `retry = var.retry`, matching `azapi_resource.fw`, `azapi_update_resource.fw` and
+# `azapi_resource.diagnostic_setting`: the module's convention for every azapi address.
 # ---------------------------------------------------------------------------
 resource "azapi_resource_action" "tags" {
   for_each = local.firewalls

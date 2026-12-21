@@ -20,9 +20,9 @@ is that a value you set now also reaches the Virtual WAN resources.
 ## `ignore_body_changes` keys from `v0.18.0` kept as deprecated aliases
 
 The published baseline `0.17.2` has no root `ignore_body_changes` input, so baseline callers are unaffected.
-Release `v0.18.0` introduced it with three
-top-level keys. Release `v0.19.0` reshapes it to mirror the submodule and keeps those three keys, which are
-accepted and merged into the new ones (see `locals.ignore_body_changes.tf`).
+Release `v0.18.0` introduced it with five top-level keys. This release reshapes it to mirror the submodule. It keeps
+the two sidecar virtual network keys and accepts the three firewall and route map keys as deprecated aliases that
+are merged into the new ones (see `locals.ignore_body_changes.tf`).
 
 ## Virtual WAN Office365 schema validation exception
 
@@ -191,5 +191,4 @@ The example provider-graph regression permits AzureRM declarations only at the
 full-multi-region root and that utility. No global AzureRM-disallowed lint
 suppression remains. Remove this example-only provider configuration after the
 upstream utility has a compatible AzAPI implementation and its rendered outputs
-and resolved graph have been checked. The remote source still tracks `main`;
-the inspected revision is evidence, not a pin or a promise about future heads.
+and resolved graph have been checked. The example pins the remote source to `v12.0.0`.
