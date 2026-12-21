@@ -1516,7 +1516,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-bastionhost/azurerm
 
-Version: 0.10.0
+Version: 0.11.0
 
 ### <a name="module_bastion_public_ip"></a> [bastion\_public\_ip](#module\_bastion\_public\_ip)
 
@@ -1552,13 +1552,13 @@ Version: 0.6.0
 
 Source: Azure/avm-ptn-network-private-link-private-dns-zones/azurerm
 
-Version: 0.23.3
+Version: 0.24.0
 
 ### <a name="module_regions"></a> [regions](#module\_regions)
 
 Source: Azure/avm-utl-regions/azurerm
 
-Version: 0.13.2
+Version: 0.15.0
 
 ### <a name="module_route_map"></a> [route\_map](#module\_route\_map)
 
@@ -1570,7 +1570,7 @@ Version:
 
 Source: Azure/avm-utl-network-ip-addresses/azurerm
 
-Version: 0.2.0
+Version: 0.3.1
 
 ### <a name="module_virtual_network_side_car"></a> [virtual\_network\_side\_car](#module\_virtual\_network\_side\_car)
 
@@ -1582,7 +1582,7 @@ Version: 0.23.0
 
 Source: Azure/avm-utl-network-ip-addresses/azurerm
 
-Version: 0.2.0
+Version: 0.3.1
 
 ### <a name="module_virtual_wan"></a> [virtual\_wan](#module\_virtual\_wan)
 
