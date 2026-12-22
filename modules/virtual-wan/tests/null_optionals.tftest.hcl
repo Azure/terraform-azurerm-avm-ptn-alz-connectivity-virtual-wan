@@ -1,19 +1,3 @@
-# Why this file exists
-# --------------------
-# An earlier test apply failed after a long gateway provisioning because
-# `length(try(x, []))` let a null reach `length()`. It got that far because
-# `terraform validate` is a type check, not an evaluation, and `terraform plan` never
-# evaluated the `for` body -- the collection was UNKNOWN at plan time, so the expression was
-# deferred to apply.
-#
-# These runs close that hole for the resources migrated out of AzureRM in this module by
-# giving every input a KNOWN value, so the locals are forced to evaluate at plan time.
-#
-# `mock_provider` means no Azure calls, no credentials and no cost. Every provider the module
-# declares is mocked. As of the Point-to-Site migration the module declares NO AzureRM
-# provider at all -- `azurerm_vpn_server_configuration` and `azurerm_point_to_site_vpn_gateway`
-# were the last two, and `mock_provider "azurerm" {}` was removed with them.
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -32,9 +16,6 @@ variables {
   virtual_wan_name    = "vwan-test"
 }
 
-# The default shape: no resource group created, no hubs, no children. Exercises the
-# constructed resource group ID and every AzureRM schema default the Virtual WAN body has to
-# keep sending.
 run "virtual_wan_defaults" {
   command = plan
 
@@ -43,15 +24,11 @@ run "virtual_wan_defaults" {
     error_message = "create_resource_group defaults to false, so no resource group may be planned."
   }
 
-  # AzureRM took the resource group by NAME plus the provider's implicit subscription. AzAPI
-  # needs an ID, so it is composed from the client config rather than from a new input.
   assert {
     condition     = azapi_resource.virtual_wan[0].parent_id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
     error_message = "parent_id must be composed from the provider subscription and var.resource_group_name when the module does not create the group."
   }
 
-  # AzureRM's Create sets these unconditionally from `d.Get`, so the schema defaults
-  # reached ARM on every create and must keep doing so.
   assert {
     condition     = azapi_resource.virtual_wan[0].body.properties.allowBranchToBranchTraffic == true
     error_message = "allowBranchToBranchTraffic must reproduce the AzureRM schema default true."
@@ -72,8 +49,6 @@ run "virtual_wan_defaults" {
     error_message = "The default Office365 category must be sent, matching AzureRM."
   }
 
-  # `var.tags` defaults to NULL and `merge` rejects a null argument. Without the guard this
-  # expression is a hard error, not an empty map.
   assert {
     condition     = length(azapi_resource.virtual_wan[0].tags) == 0
     error_message = "tags must be an empty map when var.tags is null and var.virtual_wan_tags is empty."
@@ -126,8 +101,6 @@ run "resource_group_created" {
     error_message = "The resource group must take var.resource_group_name verbatim."
   }
 
-  # `Microsoft.Resources/resourceGroups` is subscription scoped. AzAPI would default this,
-  # but it is set explicitly so the scope is visible in the configuration.
   assert {
     condition     = azapi_resource.rg[0].parent_id == "/subscriptions/00000000-0000-0000-0000-000000000000"
     error_message = "The resource group parent_id must be the subscription scope."
@@ -144,8 +117,6 @@ run "resource_group_created" {
   }
 }
 
-# An existing Virtual WAN is adopted rather than created. `parse_resource_id` has to cope
-# with the supplied ID and no `azapi_resource.virtual_wan` may be planned.
 run "existing_virtual_wan_adopted" {
   command = plan
 
@@ -169,9 +140,6 @@ run "existing_virtual_wan_adopted" {
   }
 }
 
-# `virtual_network_connection_id` is `optional(string)` with no default, so it is NULL when
-# omitted. AzureRM guards the sub-resource on `d.GetOk`, which is false for both a null and
-# an empty string.
 run "bgp_connection_optional_null" {
   command = plan
 
@@ -228,8 +196,6 @@ run "bgp_connection_optional_null" {
     error_message = "peer_asn must map to properties.peerAsn."
   }
 
-  # ARM spells this `peerIp`, with a lower-case `p`. The Go SDK field is `PeerIP`, which is
-  # the easy thing to copy by mistake.
   assert {
     condition     = azapi_resource.bgp_connection["bgp_null"].body.properties.peerIp == "10.50.0.4"
     error_message = "peer_ip must map to properties.peerIp."
@@ -245,9 +211,6 @@ run "bgp_connections_empty_map" {
   }
 }
 
-# `labels` and `routes` are both `optional(...)` with no default, so both are NULL when
-# omitted. AzureRM's expanders return empty slices rather than nil, so both keys have to be
-# present as empty lists -- and the original `dynamic "route"` block raised on the null.
 run "route_table_optionals_null" {
   command = plan
 
@@ -309,14 +272,11 @@ run "route_table_routes_set" {
     }
   }
 
-  # A bare list literal is a TUPLE and `tuple == list(string)` is false with nothing but a
-  # warning, so both sides are normalised.
   assert {
     condition     = tolist(azapi_resource.virtual_hub_route_table["rt_a"].body.properties.labels) == tolist(["default", "spoke"])
     error_message = "labels must carry the configured labels verbatim."
   }
 
-  # `destinations_type` (plural input) maps to `destinationType` (singular ARM property).
   assert {
     condition     = azapi_resource.virtual_hub_route_table["rt_a"].body.properties.routes[0].destinationType == "CIDR"
     error_message = "destinations_type must map to the singular ARM property destinationType."
@@ -338,8 +298,6 @@ run "route_table_routes_set" {
   }
 }
 
-# `expandRoutingPolicy` returns a pointer to an empty slice for empty input, so
-# `routingPolicies` is `[]` rather than absent.
 run "routing_intent_empty_policies" {
   command = plan
 
@@ -426,9 +384,6 @@ run "routing_intents_empty_map" {
   }
 }
 
-# Timeout defaults are PER RESOURCE, taken from the AzureRM resource each azapi_resource
-# replaced, not from one blanket 30m. Sourced from terraform-provider-azurerm at
-# 5782a75422c68a0d0804ac16d97dcaf3df5ee2fa (v4.81.0); see `locals.timeouts.tf`.
 run "timeout_defaults_are_per_resource" {
   command = plan
 
@@ -436,7 +391,6 @@ run "timeout_defaults_are_per_resource" {
     create_resource_group = true
   }
 
-  # resource_group_resource.go L41-L46. This is the one the blanket 30m got wrong.
   assert {
     condition     = azapi_resource.rg[0].timeouts.create == "90m" && azapi_resource.rg[0].timeouts.update == "90m" && azapi_resource.rg[0].timeouts.delete == "90m"
     error_message = "azurerm_resource_group defaulted create/update/delete to 90m, not 30m."
@@ -447,15 +401,12 @@ run "timeout_defaults_are_per_resource" {
     error_message = "azurerm_resource_group defaulted read to 5m."
   }
 
-  # virtual_wan_resource.go L36-L41.
   assert {
     condition     = azapi_resource.virtual_wan[0].timeouts.create == "30m" && azapi_resource.virtual_wan[0].timeouts.read == "5m" && azapi_resource.virtual_wan[0].timeouts.update == "30m" && azapi_resource.virtual_wan[0].timeouts.delete == "30m"
     error_message = "azurerm_virtual_wan defaulted to Create 30m, Read 5m, Update 30m, Delete 30m."
   }
 }
 
-# An explicitly supplied var.timeouts still wins everywhere: the public variable shape is
-# unchanged and a consumer who sets it today keeps the behaviour they have.
 run "explicit_timeouts_override_every_resource" {
   command = plan
 
@@ -475,8 +426,6 @@ run "explicit_timeouts_override_every_resource" {
   }
 }
 
-# A partially supplied var.timeouts keeps the per-resource fallback for the attributes the
-# consumer left unset -- which is the whole point of dropping the blanket defaults.
 run "partial_timeouts_fall_back_per_resource" {
   command = plan
 

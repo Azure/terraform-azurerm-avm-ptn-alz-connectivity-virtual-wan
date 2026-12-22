@@ -25,7 +25,6 @@ $defaultRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"ReferencedResource
 $explicitRetry = 'retry\s*= \{\s*error_message_regex\s*= \[\s*"CallerRegex",?\s*\]\s*interval_seconds\s*= 3\s*max_interval_seconds\s*= 30(?!\d)'
 $wanExplicit = 'timeouts \{\s*create = "11m"\s*delete = "13m"'
 
-# run -> @{ Address; Absent; Patterns }
 $expect = [ordered]@{
     managed_default   = @{ Address = $managed; Absent = $customer; Patterns = @($defaultRetry, $defaultTimeouts); Update = @{ Address = $managedUpdate; Patterns = @($defaultRetry) } }
     managed_explicit  = @{ Address = $managed; Absent = $customer; Patterns = @($explicitRetry, $explicitTimeouts); Extra = @{ Address = $wan; Patterns = @($wanExplicit, '"CallerRegex"') }; Update = @{ Address = $managedUpdate; Patterns = @($explicitRetry) } }
@@ -40,7 +39,6 @@ function Get-RunSection([string]$Text, [string]$Name) {
     return $hits[0]
 }
 
-# Returns the single block opened by "# <address>:" up to the next "# " header, or $null when missing/duplicated.
 function Get-ResourceBlock([string]$Section, [string]$Address) {
     $header = "(?m)^# $([regex]::Escape($Address)):\s*$"
     $found = [regex]::Matches($Section, $header)

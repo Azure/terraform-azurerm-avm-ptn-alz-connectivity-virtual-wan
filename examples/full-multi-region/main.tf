@@ -6,7 +6,6 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.12"
     }
-    # The remote Accelerator config-templating utility still reads AzureRM client config.
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.21"

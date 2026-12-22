@@ -37,9 +37,6 @@ The key is deliberately arbitrary to avoid issues with known after apply values.
   DESCRIPTION
 
   validation {
-    # TFNFR38 (Severity-MUST): a LITERAL type through `parse_resource_id`, never a regex.
-    # `main.tf` rebuilds `parent_id` via `split(...)[2]`, so the ID must stay RG-scoped;
-    # `parse` alone is looser and admits other scopes -- see `MIGRATION-DEVIATIONS.md`.
     condition = alltrue([
       for gateway in(var.expressroute_gateways != null ? values(var.expressroute_gateways) : []) :
       can(provider::azapi::parse_resource_id("Microsoft.Network/virtualHubs", gateway.virtual_hub_id)) &&
@@ -48,10 +45,6 @@ The key is deliberately arbitrary to avoid issues with known after apply values.
     error_message = "Every expressroute_gateways[*].virtual_hub_id must be a resource-group-scoped Microsoft.Network/virtualHubs resource ID of the form /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Network/virtualHubs/<name>."
   }
   validation {
-    # `azurerm_express_route_gateway` validated this with `validation.IntBetween(1, 10)`
-    # (express_route_gateway_resource.go L68). AzAPI has no per-property validator, so the
-    # check moves here rather than being lost -- an out-of-range value would otherwise only
-    # fail at ARM, 90 minutes into an apply.
     condition = alltrue([
       for gateway in(var.expressroute_gateways != null ? values(var.expressroute_gateways) : []) :
       gateway.scale_units == null || (try(gateway.scale_units, 1) >= 1 && try(gateway.scale_units, 1) <= 10)

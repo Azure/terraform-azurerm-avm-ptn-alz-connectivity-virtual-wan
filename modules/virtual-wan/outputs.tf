@@ -37,12 +37,6 @@ output "p2s_vpn_gw_resource_ids" {
   value       = var.p2s_gateways != null ? { for key, value in azapi_resource.p2s_gateway : key => value.id } : null
 }
 
-# ⚠️ PRE-EXISTING BUG, PRESERVED DELIBERATELY. This is named `..._names` and documented as
-# names, but it returns `.id` -- it did so under `azurerm_point_to_site_vpn_gateway` too, and
-# `vpn_gateway_resource_names` below has the identical bug. `azapi_resource` exposes `.name`,
-# so the fix is a one-word change, but making it here would silently alter the value of a
-# published output during a provider migration. Left as-is; the fix belongs in its own change
-# with its own changelog entry.
 output "p2s_vpn_gw_resource_names" {
   description = "A map of point to site VPN gateway names with the map keys of the `p2s_gateways` variable."
   value       = var.p2s_gateways != null ? { for key, value in azapi_resource.p2s_gateway : key => value.id } : null

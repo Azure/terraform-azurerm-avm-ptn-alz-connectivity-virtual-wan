@@ -87,11 +87,10 @@ you manage yourself rather than through this module, and address **whole array e
 
 ## Design notes
 
-Rationale that used to live as comments in `main.tf` and `variables.tf`. It was moved here
+Rationale that used to live as comments in `main.tf` and `variables.tf`. It lives here
 because the AVM `transform` step (mapotf `reorder_attributes`) rewrites `variable` blocks and
 `azapi_resource` bodies and **drops trailing comments** from them, and upstream CI blocks the PR
-until the source matches the transform's output. Leading comments attached to an attribute do
-survive, so the short pointer comments left at each site are stable.
+until the source matches the transform's output.
 
 ### `sensitive_body_version` is deliberately unset
 
@@ -100,7 +99,7 @@ AN INPUT. Not an oversight and not a default: the attribute is unreachable from 
 purpose. Leaving it null is what keeps AzAPI's own private-state SHA-256 of the write-only body
 alive, which is the mechanism that detects a rotated key -- and it is the only regime in which
 the link-list wipe described below cannot happen. Recorded as a deliberate deviation from
-`.github/skills/avm-tf-azapi/SKILL.md` L222; see the removal note in `locals` in `main.tf`.
+`.github/skills/avm-tf-azapi/SKILL.md` L222.
 
 ### Removed input: per-link `shared_key_version`
 
@@ -108,7 +107,7 @@ the link-list wipe described below cannot happen. Recorded as a deliberate devia
 `variable "vpn_site_connection"`. Both validations existed to police a rotation
 mechanism that is unnecessary and unsafe: AzAPI already detects a `shared_key` change on its own
 via a private-state hash, and setting any version turns that detection OFF and makes the next
-unrelated apply wipe `vpnLinkConnections`. Measured; see the removal note in `main.tf`.
+unrelated apply wipe `vpnLinkConnections`. Measured.
 The attribute was never released (added on the migration branch after v0.17.2), so nothing in the
 wild sets it, and Terraform rejects an unknown object attribute with a clear error if anything
 does.
@@ -117,8 +116,8 @@ does.
 
 `var.timeouts` keeps its published shape, but its four attributes no longer carry a blanket
 `"30m"`/`"5m"` default. Each is now `optional(string)` (null when unset) and falls back, per
-resource, to the default of the `azurerm` resource this module replaced. The fallbacks and their
-source lines are in `local.timeouts` in `main.tf`, cited against
+resource, to the default of the `azurerm` resource this module replaced. The fallbacks are in
+`local.timeouts` in `main.tf`, and the table cites their source lines in
 `terraform-provider-azurerm@5782a75422c68a0d0804ac16d97dcaf3df5ee2fa` (v4.81.0). A consumer that
 sets `var.timeouts` today keeps working unchanged; only the *unset* attributes changed meaning.
 

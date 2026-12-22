@@ -23,7 +23,6 @@ function Get-Block([string]$Text, [string]$Header) {
     return $null
 }
 
-# file, block header, pattern the block must contain
 $hops = @(
     @('main.tf', 'module "virtual_wan"', 'ignore_body_changes\s*=\s*local\.ignore_body_changes_virtual_wans\s*\r?\n'),
     @('main.tf', 'module "route_map"', 'ignore_body_changes\s*=\s*\{\s*network_virtual_hubs_route_maps\s*=\s*local\.ignore_body_changes_route_maps\s*\}'),

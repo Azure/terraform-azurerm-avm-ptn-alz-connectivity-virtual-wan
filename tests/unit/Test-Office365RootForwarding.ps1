@@ -13,7 +13,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Root forwarding test failed. See $LogPath."
 }
 
-# Terraform HCL assertions cannot access a child module's unexported resource.
 $wanChanges = @(
     foreach ($line in Get-Content -LiteralPath $LogPath) {
         $event = $line | ConvertFrom-Json

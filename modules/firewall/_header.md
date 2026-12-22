@@ -19,8 +19,7 @@ Three consequences are visible from outside the module:
   poison — the **non-empty export list** is for the data source only. Both
   writers declare `response_export_values = []`, which is what TFFR4 requires;
   see the note below. The output names and the
-  `resource_object[*].virtual_hub[0]` shape are unchanged. See the block at the
-  top of `outputs.tf`.
+  `resource_object[*].virtual_hub[0]` shape are unchanged.
 - **The firewall is written by two resources.** `azapi_resource.fw` creates it
   and then goes inert (`lifecycle.ignore_changes` over its whole configurable
   surface); `azapi_update_resource.fw` owns every later write and does a
@@ -43,8 +42,7 @@ Three consequences are visible from outside the module:
   `-replace` command to run. Change either deliberately, never in place.
 
 `Microsoft.Network/azureFirewalls` has no row in the child-collection registry,
-so the survival of its undeclared body members is **unmeasured**. `main.tf`
-enumerates each path and says so explicitly.
+so the survival of its undeclared body members is **unmeasured**.
 
 ## Notes on `main.tf`
 

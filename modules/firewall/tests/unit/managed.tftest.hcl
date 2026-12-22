@@ -1,7 +1,6 @@
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
     defaults = {
-      # azapi_update_resource.resource_id rejects the mock provider's short token, so give it a real-looking ID.
       id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/azureFirewalls/fw-test"
     }
   }

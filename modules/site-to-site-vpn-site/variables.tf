@@ -59,9 +59,6 @@ variable "vpn_sites" {
   DESCRIPTION
 
   validation {
-    # TFNFR38 (Severity-MUST): a LITERAL type through `parse_resource_id`, never a regex.
-    # `main.tf` rebuilds `parent_id` via `split(...)[2]`, so the ID must stay RG-scoped;
-    # `parse` alone is looser and admits other scopes -- see `MIGRATION-DEVIATIONS.md`.
     condition = alltrue([
       for site in(var.vpn_sites != null ? values(var.vpn_sites) : []) :
       can(provider::azapi::parse_resource_id("Microsoft.Network/virtualWans", site.virtual_wan_id)) &&

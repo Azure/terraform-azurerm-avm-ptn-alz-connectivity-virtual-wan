@@ -1,22 +1,3 @@
-# TFNFR38 -- Resource ID Variable Validation (Severity-MUST; Class-Resource, Class-Pattern,
-# Class-Utility). `firewalls[*].virtual_hub_id` is validated with
-# `provider::azapi::parse_resource_id("Microsoft.Network/virtualHubs", ...)` rather than a
-# hand-rolled regex. These runs pin BOTH directions of that validation.
-#
-# Variable `validation` blocks are evaluated before any provider is configured, so the failing
-# runs never reach the provider at all; `mock_provider` keeps the PASSING runs free of Azure
-# calls, credentials and cost. No `command = apply` is needed because nothing here inspects
-# resource state -- and note that a precondition reading a resource attribute under
-# `command = plan` would resolve to the CONFIG value and pass unconditionally, which is exactly
-# why this file tests the variable validation and not a precondition.
-#
-# ⚠️ `management_group_scoped_hub_id_fails` is not decoration. `parse_resource_id` ACCEPTS a
-# management-group-scoped hub ID on its own (measured identically on azapi v2.12.0, the declared
-# floor, and v2.13.0), and `locals.tf` takes `split("/", value.virtual_hub_id)[2]` to rebuild
-# `parent_id` -- on such an ID that yields "Microsoft.Management" instead of a subscription. The
-# `resource_group_name != ""` half of the condition is what stops it, and this run is what stops
-# that half being deleted as redundant.
-
 mock_provider "azapi" {}
 
 variables {
@@ -49,10 +30,6 @@ run "valid_hub_id_passes" {
   }
 }
 
-# ARM resource IDs are case-insensitive and `parse_resource_id` matches the type with
-# `strings.EqualFold`, so the casing tolerance the old regex spelled out by hand
-# (`[Mm]icrosoft\.[Nn]etwork`) survives the rewrite. Consumers that fed the module a lowercased
-# ID before must keep working.
 run "lowercased_hub_id_passes" {
   command = plan
 
@@ -74,8 +51,6 @@ run "lowercased_hub_id_passes" {
   }
 }
 
-# The null short-circuit. `var.firewalls` has no `nullable = false`, so `null` is a reachable
-# input that `locals.tf` normalises to `{}`; the validation must not trip on it.
 run "null_firewalls_passes" {
   command = plan
 
@@ -156,8 +131,6 @@ run "management_group_scoped_hub_id_fails" {
   expect_failures = [var.firewalls]
 }
 
-# A second entry with a bad ID must fail the whole variable even when the first is fine --
-# `alltrue` over the map, not just over its first element.
 run "one_bad_entry_among_many_fails" {
   command = plan
 

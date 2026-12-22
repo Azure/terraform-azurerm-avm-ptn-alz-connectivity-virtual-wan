@@ -1,23 +1,3 @@
-# TFFR6 / TFFR7 / TFFR8 interface cascade -- the CHILD half of the neutrality proof, second
-# witness. Companion to `modules/virtual-hub/tests/interface_cascade_neutrality.tftest.hcl`; read
-# that file's header for the full argument.
-#
-# THIS MODULE IS THE WITNESS THAT MATTERS MOST FOR `retry`. It declares THREE retry regexes, not
-# one, because it writes a child of an ExpressRoute gateway and a write landing while the parent
-# gateway is still `provisioningState: Updating` fails with a transient 409. If a cascade from
-# `modules/virtual-wan` were ever to overwrite that list with the parent's single-entry default,
-# a retried 409 would become a failed apply -- silently, and only under load.
-#
-# That is not hypothetical. Before this work `modules/virtual-wan`'s `var.retry` carried its
-# defaults INLINE, so an unset `var.retry` evaluated to `["ReferencedResourceNotProvisioned"]`
-# rather than to null, and a plain `retry = var.retry` cascade would have narrowed this module to
-# one regex. The defaults were moved to `modules/virtual-wan/locals.retry.tf` precisely so the
-# cascade carries nulls. This run is what pins the consequence.
-#
-# 🔴 WHY `command = apply`: `retry` and `timeouts` are provider arguments rather than body content,
-# so a plan-only run would report them straight back from configuration. Applying against
-# `mock_provider "azapi"` -- no Azure call, no credentials, no cost -- puts them in state.
-
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
     defaults = {
@@ -37,7 +17,6 @@ variables {
     }
   }
 
-  # VERBATIM the payload `modules/virtual-wan` sends with its own inputs unset.
   resource_types = {
     network_express_route_gateways_express_route_connections = null
   }
@@ -65,8 +44,6 @@ run "an_all_null_cascade_payload_lands_on_this_modules_own_defaults" {
     error_message = "A null resource_types leaf from the parent must resolve to this module's own declared API version."
   }
 
-  # Null check on its own: `alltrue()` does not short-circuit, and `length(null)` aborts the run
-  # with an evaluation error instead of failing cleanly.
   assert {
     condition     = azapi_resource.this["conn_a"].retry.error_message_regex != null
     error_message = "A null retry payload from the parent must not leave error_message_regex null."

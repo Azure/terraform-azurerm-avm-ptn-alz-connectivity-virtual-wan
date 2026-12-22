@@ -141,7 +141,7 @@ The fallbacks live in `local.timeouts` in `locals.timeouts.tf`, cited against
 resource registers no Update at all -- every schema attribute is ForceNew. AzAPI does issue a PUT
 for an in-place change, so an update timeout still has to be supplied. The create timeout (30m)
 is reused for it. That is the one fallback in this module that is not a direct transcription of
-a provider default, and it is called out in `locals.timeouts.tf` as such.
+a provider default.
 
 `azurerm_virtual_hub_routing_intent` is a typed (`sdk.ResourceFunc`) resource, so its timeouts
 are declared per CRUD method rather than in one `ResourceTimeout` block; all four lines are cited

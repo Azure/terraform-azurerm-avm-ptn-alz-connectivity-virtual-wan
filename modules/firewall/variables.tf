@@ -54,13 +54,6 @@ variable "diagnostic_settings" {
     error_message = "At least one of `workspace_resource_id`, `storage_account_resource_id`, `marketplace_partner_resource_id`, or `event_hub_authorization_rule_resource_id`, must be set."
   }
   validation {
-    # AzureRM parity, ADDED by the AzAPI migration. `monitor_diagnostic_setting_
-    # resource.go` L285-287 hard-failed with "at least one type of Log or Metric
-    # must be enabled" before ever calling ARM, and the comment above it
-    # (L263) explains why: with neither, the API "creates" but then 404s on
-    # Read. AzAPI has no such guard, so a config AzureRM rejected at plan would
-    # now create an unreadable object. No previously-working configuration can
-    # trip this.
     condition = alltrue(flatten(
       [
         for _, v in var.diagnostic_settings :
@@ -124,9 +117,6 @@ The key is deliberately arbitrary to avoid issues with known after apply values.
   DESCRIPTION
 
   validation {
-    # TFNFR38 (Severity-MUST): a LITERAL type through `parse_resource_id`, never a regex.
-    # `locals.tf` rebuilds `parent_id` via `split(...)[2]`, so the ID must stay RG-scoped;
-    # `parse` alone is looser and admits other scopes -- see `MIGRATION-DEVIATIONS.md`.
     condition = alltrue([
       for firewall in(var.firewalls != null ? values(var.firewalls) : []) :
       can(provider::azapi::parse_resource_id("Microsoft.Network/virtualHubs", firewall.virtual_hub_id)) &&
@@ -151,8 +141,6 @@ The key is deliberately arbitrary to avoid issues with known after apply values.
     error_message = "Each firewall_policy_id must be a valid Firewall Policy resource ID or null."
   }
   validation {
-    # AzureRM parity for managed mode: a non-numeric value failed at plan in the SDK. Explicit zero is accepted
-    # only together with customer ip_configurations (next validation).
     condition = var.firewalls == null ? true : alltrue([
       for firewall in var.firewalls : firewall.vhub_public_ip_count == null ? true : try(
         tonumber(firewall.vhub_public_ip_count) >= 0 &&

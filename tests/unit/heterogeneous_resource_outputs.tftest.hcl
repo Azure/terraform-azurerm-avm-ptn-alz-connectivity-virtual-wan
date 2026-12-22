@@ -1,8 +1,3 @@
-# AzAPI `body` is dynamic, so instances built from different optional inputs have different
-# object types. A `resource` output that unifies a tuple of those instances with `[]` fails
-# with "Inconsistent conditional result types". This reproduces the live failure seen when a
-# routed connection and an unrouted connection share one module call.
-
 mock_provider "azapi" {
   mock_data "azapi_resource_list" {
     defaults = {

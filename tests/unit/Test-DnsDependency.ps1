@@ -34,7 +34,6 @@ if ($CustomOnly) {
     $variables = (Get-Content $variablesPath -Raw).Replace('default_inbound_endpoint_enabled = true', 'default_inbound_endpoint_enabled = false')
     Set-Content $variablesPath $variables
 }
-# Exercise the production caller and locals, not a separately maintained implementation.
 $caller = Get-Block (Get-Content (Join-Path $root 'main.tf') -Raw) 'module "dns_resolver"'
 if ($DnsModulePath) {
     $source = (Resolve-Path -LiteralPath $DnsModulePath).Path.Replace('\', '/')

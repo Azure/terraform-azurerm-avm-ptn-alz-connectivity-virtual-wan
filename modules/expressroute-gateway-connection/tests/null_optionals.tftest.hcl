@@ -1,9 +1,3 @@
-# See `modules/site-to-site-vpn-site/tests/null_optionals.tftest.hcl` for why this exists:
-# An earlier test apply failed at apply, not at plan, because the inputs were unknown at plan
-# time and the locals were never evaluated. Known inputs force evaluation.
-#
-# `mock_provider` means no Azure calls, no credentials and no cost.
-
 mock_provider "azapi" {}
 
 variables {
@@ -27,10 +21,6 @@ run "all_optionals_null" {
     }
   }
 
-  # AzureRM's Create builds `parameters.Properties` as a struct literal and sends these
-  # UNCONDITIONALLY via `pointer.To(d.Get(...))`. Their schema defaults therefore reached
-  # ARM on every create, so a migrated connection must send the same literals or the
-  # first post-upgrade apply resets them on a live circuit connection.
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.enableInternetSecurity == false
     error_message = "enableInternetSecurity must reproduce AzureRM's schema default false."
@@ -41,25 +31,11 @@ run "all_optionals_null" {
     error_message = "routingWeight must reproduce AzureRM's schema default 0."
   }
 
-  # 🔴 Note this one is a WRITE rather than a drop. `variables.tf` accepts
-  # `express_route_gateway_bypass_enabled` (Fast Path) and always has, but the AzureRM
-  # resource block never referenced it -- so AzureRM read the schema default and sent
-  # `expressRouteGatewayBypass: false` on every create regardless of what the consumer
-  # passed. Every connection this module has ever created has Fast Path explicitly OFF.
-  # This assertion is what stops the variable being wired up by accident: doing so would
-  # enable Fast Path on existing connections at the first post-migration apply.
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.expressRouteGatewayBypass == false
     error_message = "expressRouteGatewayBypass must stay the inert literal false. Honouring express_route_gateway_bypass_enabled is a behaviour change for live connections and needs its own decision."
   }
 
-  # `expandExpressRouteConnectionRouting` returns an EMPTY STRUCT, never nil, when
-  # `routing` is absent -- so `routingConfiguration: {}` was part of every request
-  # AzureRM sent. Absent is NOT the same request.
-  #
-  # `body` still holds the nulls at plan time; `ignore_null_property` strips them from the
-  # REQUEST and leaves the emptied object behind. So the assertion is "every child null",
-  # which is the plan-time spelling of "the request carries `routingConfiguration: {}`".
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.routingConfiguration.associatedRouteTable == null && azapi_resource.this["conn_a"].body.properties.routingConfiguration.inboundRouteMap == null && azapi_resource.this["conn_a"].body.properties.routingConfiguration.outboundRouteMap == null && azapi_resource.this["conn_a"].body.properties.routingConfiguration.propagatedRouteTables == null
     error_message = "routingConfiguration must reduce to the empty struct when routing is null: the AzureRM expander returned an empty struct, never nil."
@@ -71,7 +47,6 @@ run "all_optionals_null" {
   }
 }
 
-# `routing` present but `propagated_route_table` and both route maps omitted.
 run "routing_set_children_null" {
   command = plan
 
@@ -104,9 +79,6 @@ run "routing_set_children_null" {
   }
 }
 
-# `propagated_route_table` present with BOTH list children left null. This is the
-# null-into-length shape for this module. Unlike `virtual-network-connection`, these two
-# attributes carry no `[]` default here, so they really do arrive as null.
 run "propagated_route_table_null_lists" {
   command = plan
 
@@ -124,10 +96,6 @@ run "propagated_route_table_null_lists" {
     }
   }
 
-  # The expander guards `labels` and `ids` on `len(...) != 0` (L419, L423), so an empty
-  # list is ABSENT rather than sent as `[]`. This differs from the s2s connection module,
-  # where `ids` was built unconditionally -- the two expanders are genuinely not the same,
-  # and this assertion is what keeps that difference from being smoothed over.
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.routingConfiguration.propagatedRouteTables != null && azapi_resource.this["conn_a"].body.properties.routingConfiguration.propagatedRouteTables.labels == null && azapi_resource.this["conn_a"].body.properties.routingConfiguration.propagatedRouteTables.ids == null
     error_message = "propagatedRouteTables must survive as an object whose children are both null, so the request carries `propagatedRouteTables: {}`: the expander guards labels and ids each on a non-empty length."
@@ -165,8 +133,6 @@ run "all_optionals_set" {
     error_message = "enableInternetSecurity and routingWeight must carry the configured values."
   }
 
-  # 🔴 Again, from the other side: setting the variable must STILL produce false.
-  # If this assertion ever fails, the input has been quietly made live.
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.expressRouteGatewayBypass == false
     error_message = "expressRouteGatewayBypass must remain false even when express_route_gateway_bypass_enabled is set to true. The input is documented-but-inert and wiring it up is a behaviour change for existing connections."
@@ -177,7 +143,6 @@ run "all_optionals_set" {
     error_message = "authorizationKey must be emitted when set to a non-empty value."
   }
 
-  # ✅ Unlike `site-to-site-gateway-connection`, this module DOES wire the route maps.
   assert {
     condition     = azapi_resource.this["conn_a"].body.properties.routingConfiguration.inboundRouteMap.id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/vhub-test/routeMaps/rm-in"
     error_message = "inboundRouteMap must be wired: this module, unlike the s2s connection module, has always supported it."

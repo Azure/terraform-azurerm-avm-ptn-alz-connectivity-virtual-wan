@@ -21,8 +21,7 @@ Three consequences are visible from outside the module:
   poison — the **non-empty export list** is for the data source only. Both
   writers declare `response_export_values = []`, which is what TFFR4 requires;
   see the note below. The output names and the
-  `resource_object[*].virtual_hub[0]` shape are unchanged. See the block at the
-  top of `outputs.tf`.
+  `resource_object[*].virtual_hub[0]` shape are unchanged.
 - **The firewall is written by two resources.** `azapi_resource.fw` creates it
   and then goes inert (`lifecycle.ignore_changes` over its whole configurable
   surface); `azapi_update_resource.fw` owns every later write and does a
@@ -45,8 +44,7 @@ Three consequences are visible from outside the module:
   `-replace` command to run. Change either deliberately, never in place.
 
 `Microsoft.Network/azureFirewalls` has no row in the child-collection registry,
-so the survival of its undeclared body members is **unmeasured**. `main.tf`
-enumerates each path and says so explicitly.
+so the survival of its undeclared body members is **unmeasured**.
 
 ## Notes on `main.tf`
 
@@ -406,7 +404,7 @@ Description: Value of the diagnostic settings resource ID for Azure Firewall
 
 ### <a name="output_full_writer_ignored_attributes"></a> [full\_writer\_ignored\_attributes](#output\_full\_writer\_ignored\_attributes)
 
-Description: Attributes the create-only full writer must never diff on after create. Audited against azapi v2.12.0 `AzapiResourceModel`; see the comment on `local.full_writer_ignored_attributes`. Published so `terraform test` can assert the list against the literal in `main.tf`'s `lifecycle` block, which HCL will not let a variable or local drive.
+Description: Attributes the create-only full writer must never diff on after create. Audited against azapi v2.12.0 `AzapiResourceModel`. Published so `terraform test` can assert the list against the literal in `main.tf`'s `lifecycle` block, which HCL will not let a variable or local drive.
 
 ### <a name="output_private_ip_address"></a> [private\_ip\_address](#output\_private\_ip\_address)
 

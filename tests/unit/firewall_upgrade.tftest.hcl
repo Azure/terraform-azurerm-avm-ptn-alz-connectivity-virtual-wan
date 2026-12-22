@@ -1,7 +1,3 @@
-# The published-0.17.2 (azurerm) baseline of the upstream version of this test cannot run here: azurerm -> azapi state
-# moves cross providers and are not simulated by mock providers (the real migration is exercised by the live upgrade
-# runs recorded in the validation checkpoints). This version keeps the stable-identity and removal behaviors: a
-# baseline apply of the azapi candidate, then no-op / removal / disable runs that must not recreate firewalls.
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
     defaults = {

@@ -245,11 +245,6 @@ variable "ignore_body_changes" {
     network_vpn_server_configurations     = optional(list(string), [])
     resources_resource_groups             = optional(list(string), [])
 
-    # Nested submodule slots, per TFFR8 "Variable shape": one per submodule that directly
-    # declares a supported AzAPI resource, keyed by that submodule's primary ARM type, shaped
-    # exactly like that submodule's own `ignore_body_changes`, and cascaded through unchanged.
-    # Body paths are meaningful only against the resource that owns them, which is why this
-    # variable nests instead of cascading flat the way `retry` and `timeouts` do.
     network_azure_firewalls = optional(object({
       insights_diagnostic_settings = optional(list(string), [])
       network_azure_firewalls      = optional(list(string), [])
@@ -306,13 +301,6 @@ DESCRIPTION
   nullable    = false
 
   validation {
-    # 🔴 This used to be `for paths in values(var.ignore_body_changes)`. That stopped working the
-    # moment the nested submodule slots were added: `values()` on a mixed object yields a tuple
-    # holding both `list(string)` and `object(...)` members, and `for path in paths` over an
-    # object iterates its KEYS, so a slot like `{network_vpn_sites = []}` would have had its key
-    # string length-checked instead of its paths. The direct keys are now named one by one, and
-    # the nested slots are validated by the submodule that owns them -- each submodule declares
-    # the identical non-empty-path check against its own variable.
     condition = alltrue([
       for path in concat(
         var.ignore_body_changes.network_p2s_vpn_gateways,
@@ -449,11 +437,6 @@ variable "resource_types" {
     network_vpn_server_configurations     = optional(string, "Microsoft.Network/vpnServerConfigurations@2025-07-01")
     resources_resource_groups             = optional(string, "Microsoft.Resources/resourceGroups@2025-04-01")
 
-    # Nested submodule slots, per TFFR6 "Cascading to submodules". Each mirrors the shape of the
-    # named submodule's own `resource_types` variable, and the inner strings are deliberately
-    # `optional(string)` with NO default -- the submodule stays the single source of truth for
-    # its own tested API version, and an unset slot arrives at the submodule as an all-null
-    # object, which Terraform then fills from the submodule's declared defaults.
     network_azure_firewalls = optional(object({
       insights_diagnostic_settings = optional(string)
       network_azure_firewalls      = optional(string)

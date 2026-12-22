@@ -64,7 +64,6 @@ variables {
   }
 }
 
-# The root builds the per-submodule lists in locals, so these runs assert on those locals.
 run "defaults_are_empty" {
   command = plan
   assert {

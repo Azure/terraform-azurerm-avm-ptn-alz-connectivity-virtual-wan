@@ -192,7 +192,6 @@ Type:
 
 ```hcl
 object({
-    # Deprecated aliases for the shape introduced in v0.18.0. Each is merged into its replacement below.
     virtual_hubs_firewalls                     = optional(list(string), [])
     virtual_hubs_firewalls_diagnostic_settings = optional(list(string), [])
     virtual_hubs_route_maps = optional(object({
@@ -201,11 +200,6 @@ object({
     network_virtual_hubs_route_maps = optional(object({
       network_virtual_hubs_route_maps = optional(list(string), [])
     }), {})
-    # TFFR8 (Severity-MUST, Class-Pattern) cascade slot for `module.virtual_wan`. The shape is
-    # `modules/virtual-wan`'s own `ignore_body_changes` verbatim, including its own eight
-    # submodule slots, so the argument passes straight through unmodified. Every leaf defaults
-    # to `[]`, which is what each receiving module already defaults to -- so with this input
-    # unset the cascade is behaviour-neutral.
     network_virtual_wans = optional(object({
       network_p2s_vpn_gateways              = optional(list(string), [])
       network_virtual_hubs_bgp_connections  = optional(list(string), [])

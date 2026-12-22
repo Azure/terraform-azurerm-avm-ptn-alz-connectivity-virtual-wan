@@ -8,7 +8,6 @@ This submodule deploys an Azure virtual wan virtual hub
 > day-2 changes by GET-then-merge. This exists because `Microsoft.Network/virtualHubs` owns child
 > collections and back-references that other modules and customers create, and a full PUT that
 > omits them is not uniformly safe — `properties.virtualHubRouteTableV2s` is **measured deleted**.
-> `modules/virtual-hub/main.tf` documents the full exposure.
 >
 > Two consequences for consumers:
 >

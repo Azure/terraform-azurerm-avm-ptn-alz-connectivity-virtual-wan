@@ -1,13 +1,4 @@
 locals {
-  # AzureRM exposed the `vpn_link` blocks back as a computed list, with every schema default
-  # already materialised. AzAPI has no equivalent attribute, so the same shape is projected
-  # from configuration plus the defaults recorded in `main.tf`. The list is built from the
-  # CONFIGURED links, so its order matches `var.vpn_site_connection[key].vpn_links` exactly.
-  #
-  # 🔴 `shared_key` is deliberately NOT returned. It now travels through the write-only
-  # `sensitive_body` argument, so it is not in state, and re-emitting it here from
-  # configuration would put the secret straight back into state via this output. AzureRM
-  # returned it; that is a deliberate, reported deviation.
   vpn_site_connection_links = {
     for key, value in local.vpn_site_connections : key => [
       for link in(try(value.vpn_links, null) != null ? value.vpn_links : []) : {

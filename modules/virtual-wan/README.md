@@ -143,7 +143,7 @@ The fallbacks live in `local.timeouts` in `locals.timeouts.tf`, cited against
 resource registers no Update at all -- every schema attribute is ForceNew. AzAPI does issue a PUT
 for an in-place change, so an update timeout still has to be supplied. The create timeout (30m)
 is reused for it. That is the one fallback in this module that is not a direct transcription of
-a provider default, and it is called out in `locals.timeouts.tf` as such.
+a provider default.
 
 `azurerm_virtual_hub_routing_intent` is a typed (`sdk.ResourceFunc`) resource, so its timeouts
 are declared per CRUD method rather than in one `ResourceTimeout` block; all four lines are cited
@@ -469,11 +469,6 @@ object({
     network_vpn_server_configurations     = optional(list(string), [])
     resources_resource_groups             = optional(list(string), [])
 
-    # Nested submodule slots, per TFFR8 "Variable shape": one per submodule that directly
-    # declares a supported AzAPI resource, keyed by that submodule's primary ARM type, shaped
-    # exactly like that submodule's own `ignore_body_changes`, and cascaded through unchanged.
-    # Body paths are meaningful only against the resource that owns them, which is why this
-    # variable nests instead of cascading flat the way `retry` and `timeouts` do.
     network_azure_firewalls = optional(object({
       insights_diagnostic_settings = optional(list(string), [])
       network_azure_firewalls      = optional(list(string), [])
@@ -650,11 +645,6 @@ object({
     network_vpn_server_configurations     = optional(string, "Microsoft.Network/vpnServerConfigurations@2025-07-01")
     resources_resource_groups             = optional(string, "Microsoft.Resources/resourceGroups@2025-04-01")
 
-    # Nested submodule slots, per TFFR6 "Cascading to submodules". Each mirrors the shape of the
-    # named submodule's own `resource_types` variable, and the inner strings are deliberately
-    # `optional(string)` with NO default -- the submodule stays the single source of truth for
-    # its own tested API version, and an unset slot arrives at the submodule as an all-null
-    # object, which Terraform then fills from the submodule's declared defaults.
     network_azure_firewalls = optional(object({
       insights_diagnostic_settings = optional(string)
       network_azure_firewalls      = optional(string)

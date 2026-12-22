@@ -64,9 +64,6 @@ variables {
   }
 }
 
-# Terraform tests cannot read resources inside nested modules, so this file checks what the root
-# itself decides: the defaults kept for its own children and the null it hands the Virtual WAN
-# submodule. The leaf modules' own tests prove that a value reaching them is honoured.
 run "unset_inputs_keep_root_defaults_and_cascade_null" {
   command = apply
   assert {

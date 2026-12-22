@@ -98,51 +98,6 @@ DESCRIPTION
   nullable    = false
 }
 
-# ---------------------------------------------------------------------------
-# 🔴 THE SAME-APPLY 409 RACE.
-#
-# `azapi_resource.this` in this module writes
-# `Microsoft.Network/expressRouteGateways/expressRouteConnections` -- a CHILD of the
-# ExpressRoute gateway. The gateway's own writers return long before the RP is finished with
-# it. The effect was measured on the vpn gateway side of the same pattern: a tags-only PUT at
-# `Microsoft.Resources/tags/default` returned immediately while the gateway stayed in
-# `provisioningState: Updating` for ~4m30s, carrying its child connections with it, and the
-# activity log recorded exactly one write.
-#
-# `modules/expressroute-gateway` uses the same two-writer shape (`azapi_resource.this` then
-# `azapi_update_resource.this`), so a create and a merge PUT hit the same gateway inside one
-# apply before this module's connection write is attempted. A connection write landing in
-# that window comes back `409 AnotherOperationInProgress`, or `OperationNotAllowed` citing a
-# resource being updated. Both are transient; the retry below turns them into a wait.
-#
-# The two regexes are matched against the ERROR MESSAGE, not a code field
-# (`internal/retry/schema.go` L21-L31, azapi v2.12.0). What azapi actually matches is
-# `runtime.NewResponseError(resp).Error()` (`internal/clients/options.go` L166-L185), and
-# azcore renders that as a MULTI-LINE block -- `ERROR CODE: <code>` on its own line
-# (`vendor/.../azcore/internal/exported/response_error.go` L145) and then the response body
-# run through `json.Indent` (L157). The ARM error CODE is therefore in the matched string,
-# which is why the bare `AnotherOperationInProgress` works.
-#
-# 🔴 `(?s)` IS LOAD-BEARING AND WAS NOT IN THE ORIGINAL SPECIFICATION. Go's `regexp` leaves `.`
-# NOT matching `\n` by default. In the pretty-printed block above, `OperationNotAllowed`
-# appears on the `ERROR CODE:` line and in `"code":`, while `Updating` appears only in the
-# `"message":` line -- never the same line. So the original literal
-# `OperationNotAllowed.*Updating` CANNOT MATCH a real ARM 409; verified against Terraform's
-# own (Go) regex engine, which returned false for the bare pattern and true for this one.
-# `(?s)` makes `.` span the newlines and is what makes the second regex do anything at all.
-# Dropping it silently disarms half this mitigation.
-#
-# ⚠️ These are DEFAULTS, not floors. A consumer who sets `var.retry.error_message_regex`
-# replaces this list wholesale and loses the mitigation; the module does not union them back
-# in. That is deliberate -- `var.retry` has always been a full override -- but it means the
-# guarantee is "safe by default", not "safe always".
-#
-# ⚠️ `retry` carries `skip_on:"update"` (`internal/services/azapi_resource.go` L78), so
-# editing this list on an ALREADY-APPLIED resource is state-only: `CanSkipExternalRequest`
-# excludes the field from the plan-vs-state diff and the provider returns without an ARM
-# call (`azapi_resource.go` L826-L830). The new value still lands in state and is live for
-# the next real write, so this is a no-op apply, not a lost setting.
-# ---------------------------------------------------------------------------
 variable "retry" {
   type = object({
     error_message_regex = optional(list(string), [

@@ -42,9 +42,6 @@ mock_provider "azapi" {
   }
 }
 
-# A managed firewall in one hub and a customer-IP firewall in another hub.
-# Both element types must be identical, or the conditional in
-# output.resource_object cannot unify with the empty-map branch.
 variables {
   location            = "eastus"
   enable_telemetry    = false

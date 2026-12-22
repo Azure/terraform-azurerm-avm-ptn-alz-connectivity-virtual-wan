@@ -126,9 +126,6 @@ variable "vpn_gateways" {
   DESCRIPTION
 
   validation {
-    # TFNFR38 (Severity-MUST): a LITERAL type through `parse_resource_id`, never a regex.
-    # `main.tf` rebuilds `parent_id` via `split(...)[2]`, so the ID must stay RG-scoped;
-    # `parse` alone is looser and admits other scopes -- see `MIGRATION-DEVIATIONS.md`.
     condition = alltrue([
       for gateway in(var.vpn_gateways != null ? values(var.vpn_gateways) : []) :
       can(provider::azapi::parse_resource_id("Microsoft.Network/virtualHubs", gateway.virtual_hub_id)) &&
@@ -137,10 +134,6 @@ variable "vpn_gateways" {
     error_message = "Every `vpn_gateways` entry must set `virtual_hub_id` to a resource-group-scoped `Microsoft.Network/virtualHubs` resource ID."
   }
   validation {
-    # AzureRM's `validation.StringInSlice` on `routing_preference`, L72-L75. Preserved
-    # because `main.tf` turns this string into the BOOLEAN `isRoutingPreferenceInternet`
-    # by comparing it to "Internet" (L258) -- any other misspelling would silently mean
-    # "Microsoft Network" rather than failing.
     condition = alltrue([
       for gateway in(var.vpn_gateways != null ? values(var.vpn_gateways) : []) :
       contains(["Microsoft Network", "Internet"], gateway.routing_preference)
@@ -149,7 +142,6 @@ variable "vpn_gateways" {
     error_message = "`routing_preference` must be either \"Microsoft Network\" or \"Internet\"."
   }
   validation {
-    # AzureRM's `validation.IntAtLeast(0)` on `scale_unit`, L195.
     condition = alltrue([
       for gateway in(var.vpn_gateways != null ? values(var.vpn_gateways) : []) :
       gateway.scale_unit >= 0

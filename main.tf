@@ -24,21 +24,6 @@ module "firewall_policy" {
   tags                                              = each.value.tags
 }
 
-# =============================================================================
-# TFFR6 / TFFR7 / TFFR8 CASCADE INTO THE VIRTUAL WAN SUBMODULE.
-#
-# `resource_types` and `ignore_body_changes` are passed straight through. Both
-# are neutral with the root inputs unset: every `resource_types` leaf is
-# `optional(string)` with no default, so it arrives as a null and the declaring
-# module substitutes its own default (MEASURED on Terraform 1.16.2), and every
-# `ignore_body_changes` leaf defaults to `[]`, which is already every receiving
-# module's default.
-#
-# `retry` and `timeouts` are cascaded as the caller wrote them. Their root defaults live in
-# `locals.retry.tf` and `locals.timeouts.tf`, so an unset attribute arrives here as null and the
-# Virtual WAN submodule substitutes its own per-resource default (90m firewall create/update/delete,
-# for example). The root's own children keep the defaults they always had.
-# =============================================================================
 module "virtual_wan" {
   source = "./modules/virtual-wan"
   count  = local.has_regions ? 1 : 0
@@ -106,7 +91,6 @@ module "dns_resolver" {
   parent_id                   = each.value.parent_id
   virtual_network_resource_id = module.virtual_network_side_car[each.key].resource_id
   enable_telemetry            = var.enable_telemetry
-  # Reference managed subnet outputs without deferring the child's provider-context data sources.
   inbound_endpoints = {
     for key, endpoint in each.value.inbound_endpoints : key => merge(endpoint, {
       subnet_name            = lookup(local.private_dns_resolver_subnet_names[each.key], endpoint.subnet_name, endpoint.subnet_name)

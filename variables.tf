@@ -59,7 +59,6 @@ DESCRIPTION
 
 variable "ignore_body_changes" {
   type = object({
-    # Deprecated aliases for the shape introduced in v0.18.0. Each is merged into its replacement below.
     virtual_hubs_firewalls                     = optional(list(string), [])
     virtual_hubs_firewalls_diagnostic_settings = optional(list(string), [])
     virtual_hubs_route_maps = optional(object({
@@ -68,11 +67,6 @@ variable "ignore_body_changes" {
     network_virtual_hubs_route_maps = optional(object({
       network_virtual_hubs_route_maps = optional(list(string), [])
     }), {})
-    # TFFR8 (Severity-MUST, Class-Pattern) cascade slot for `module.virtual_wan`. The shape is
-    # `modules/virtual-wan`'s own `ignore_body_changes` verbatim, including its own eight
-    # submodule slots, so the argument passes straight through unmodified. Every leaf defaults
-    # to `[]`, which is what each receiving module already defaults to -- so with this input
-    # unset the cascade is behaviour-neutral.
     network_virtual_wans = optional(object({
       network_p2s_vpn_gateways              = optional(list(string), [])
       network_virtual_hubs_bgp_connections  = optional(list(string), [])
@@ -133,12 +127,6 @@ DESCRIPTION
   nullable    = false
 
   validation {
-    # 🔴 EVERY LEAF IS LISTED EXPLICITLY, deliberately. The obvious shorthand --
-    # `flatten([for v in values(var.ignore_body_changes) : v])` -- would fold the nested OBJECT
-    # members in alongside the lists and silently `trimspace` their keys, so a bad path inside
-    # `network_virtual_wans` would never be caught. An explicit `concat` of lists cannot do that,
-    # and it fails to compile rather than silently skipping if a slot is added without being
-    # wired in here.
     condition = alltrue([
       for path in concat(
         var.ignore_body_changes.virtual_hubs_firewalls,
@@ -238,8 +226,6 @@ DESCRIPTION
   nullable    = false
 
   validation {
-    # Same explicit-leaf discipline as `ignore_body_changes` above, and for the same reason: a
-    # `values()` shorthand would fold the nested objects in and check nothing inside them.
     condition = alltrue([
       for type in compact([
         var.resource_types.network_virtual_hubs_route_maps.network_virtual_hubs_route_maps,

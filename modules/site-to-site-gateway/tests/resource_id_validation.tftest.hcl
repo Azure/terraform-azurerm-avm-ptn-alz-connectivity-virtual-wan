@@ -1,12 +1,3 @@
-# TFNFR38 -- Resource ID Variable Validation (Severity-MUST; Class-Resource, Class-Pattern,
-# Class-Utility). `vpn_gateways[*].virtual_hub_id` is validated with
-# `provider::azapi::parse_resource_id("Microsoft.Network/virtualHubs", ...)` rather than a
-# hand-rolled regex. See `modules/firewall/tests/resource_id_validation.tftest.hcl` for the
-# full rationale, including why the management-group run exists.
-#
-# Variable `validation` runs before any provider is configured, so the failing runs never reach
-# the provider; `mock_provider` keeps the passing runs free of Azure calls and cost.
-
 mock_provider "azapi" {}
 
 variables {
@@ -37,8 +28,6 @@ run "valid_hub_id_passes" {
   }
 }
 
-# `parse_resource_id` matches the type with `strings.EqualFold`, so the casing tolerance the old
-# regex spelled out by hand (`[Mm]icrosoft\.[Nn]etwork`) survives the rewrite.
 run "lowercased_hub_id_passes" {
   command = plan
 
@@ -59,8 +48,6 @@ run "lowercased_hub_id_passes" {
   }
 }
 
-# The null short-circuit. `var.vpn_gateways` has no `nullable = false`, and `main.tf` normalises
-# null to `{}`, so the validation must not trip on it.
 run "null_gateways_passes" {
   command = plan
 
@@ -121,7 +108,6 @@ run "wrong_resource_type_hub_id_fails" {
   expect_failures = [var.vpn_gateways]
 }
 
-# `split("/", virtual_hub_id)[2]` would yield "Microsoft.Management" here, not a subscription.
 run "management_group_scoped_hub_id_fails" {
   command = plan
 

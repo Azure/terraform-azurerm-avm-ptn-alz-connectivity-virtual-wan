@@ -2,9 +2,6 @@ terraform {
   required_version = ">= 1.12, < 2.0"
 
   required_providers {
-    # This example declares no azapi_* address of its own; azapi arrives through the
-    # module under test. The pin is kept so the example resolves the same provider
-    # version the module does. The annotation must be the line IMMEDIATELY above.
     # tflint-ignore: terraform_unused_required_providers
     azapi = {
       source  = "Azure/azapi"
