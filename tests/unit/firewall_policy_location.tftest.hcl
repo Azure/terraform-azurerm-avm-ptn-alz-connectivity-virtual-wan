@@ -8,9 +8,6 @@ mock_provider "azapi" {
     }
   }
 }
-
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -128,8 +125,7 @@ run "firewall_policy_location_contract" {
     error_message = "An empty-string firewall policy location must fall back to the hub location."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

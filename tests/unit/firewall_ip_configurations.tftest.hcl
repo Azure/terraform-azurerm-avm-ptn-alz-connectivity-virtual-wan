@@ -1,29 +1,8 @@
 mock_provider "random" {}
-
-mock_provider "azurerm" {
-  mock_data "azurerm_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
-  }
-  mock_resource "azurerm_virtual_hub" {
-    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/hub-test" }
-  }
-  mock_resource "azurerm_virtual_wan" {
-    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualWans/wan-test" }
-  }
-  mock_resource "azurerm_firewall_policy" {
-    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/firewallPolicies/policy-test" }
-  }
-  mock_resource "azurerm_firewall" {
-    defaults = {
-      virtual_hub = {
-        private_ip_address  = "10.0.0.4"
-        public_ip_addresses = ["198.51.100.10"]
-      }
-    }
-  }
-}
-
 mock_provider "azapi" {
+  mock_data "azapi_client_config" {
+    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001", subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000001" }
+  }
   mock_data "azapi_resource_list" {
     defaults = { output = { firewalls = [] } }
   }
@@ -47,11 +26,15 @@ mock_provider "azapi" {
       }
     }
   }
-  mock_data "azapi_client_config" {
-    defaults = {
-      subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
-    }
-  }
+}
+
+override_resource {
+  target = module.virtual_wan[0].module.virtual_hubs.azapi_resource.this["hub"]
+  values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/hub-test" }
+}
+override_resource {
+  target = module.virtual_wan[0].azapi_resource.virtual_wan[0]
+  values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/virtualWans/wan-test" }
 }
 
 override_module {
@@ -100,9 +83,8 @@ run "root_to_real_customer_leaf" {
     error_message = "The firewall identity must pass through the actual children unchanged."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -116,9 +98,8 @@ run "zero_hubs_keep_null_contract" {
     error_message = "No hubs must retain the old null outputs without invalid child indexing."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -142,9 +123,8 @@ run "disabled_firewall_keep_empty_contract" {
     error_message = "Disabled firewalls and default empty IP maps must retain the existing empty outputs."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -152,9 +132,7 @@ run "base_policy_id_survives_customer_path" {
   command = apply
   override_resource {
     target = module.firewall_policy["hub"].azapi_resource.this
-    values = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/firewallPolicies/policy-test"
-    }
+    values = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Network/firewallPolicies/policy-test" }
   }
   variables {
     virtual_hubs = {
@@ -190,8 +168,7 @@ run "base_policy_id_survives_customer_path" {
     error_message = "A generated child policy with a base policy must still support the real customer-IP leaf."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

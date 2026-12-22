@@ -1,34 +1,40 @@
-resource "azurerm_virtual_hub_connection" "hub_connection" {
-  for_each = var.virtual_network_connections != null ? var.virtual_network_connections : {}
+data "azapi_resource_list" "virtual_network_connections" {
+  for_each = local.virtual_network_connections
 
-  name                      = each.value.name
-  remote_virtual_network_id = each.value.remote_virtual_network_id
-  virtual_hub_id            = each.value.virtual_hub_id
-  internet_security_enabled = each.value.internet_security_enabled
+  parent_id              = each.value.virtual_hub_id
+  type                   = var.resource_types.network_virtual_hubs_hub_virtual_network_connections
+  response_export_values = ["value"]
+  retry                  = var.retry
+}
 
-  dynamic "routing" {
-    for_each = each.value.routing != null ? [each.value.routing] : []
+resource "azapi_resource" "this" {
+  for_each = local.virtual_network_connections
+
+  name                 = each.value.name
+  parent_id            = each.value.virtual_hub_id
+  type                 = var.resource_types.network_virtual_hubs_hub_virtual_network_connections
+  body                 = local.virtual_network_connection_bodies[each.key]
+  ignore_body_changes  = length(var.ignore_body_changes.network_virtual_hubs_hub_virtual_network_connections) > 0 ? var.ignore_body_changes.network_virtual_hubs_hub_virtual_network_connections : null
+  ignore_null_property = true
+  replace_triggers_refs = [
+    "properties.remoteVirtualNetwork.id",
+  ]
+  response_export_values = []
+  retry                  = var.retry
+
+  dynamic "timeouts" {
+    for_each = var.timeouts == null ? [] : [local.timeouts]
 
     content {
-      associated_route_table_id = routing.value.associated_route_table_id
-
-      dynamic "propagated_route_table" {
-        for_each = routing.value.propagated_route_table != null ? [routing.value.propagated_route_table] : []
-
-        content {
-          labels          = propagated_route_table.value.labels
-          route_table_ids = propagated_route_table.value.route_table_ids
-        }
-      }
-      dynamic "static_vnet_route" {
-        for_each = routing.value.static_vnet_route != null ? [routing.value.static_vnet_route] : []
-
-        content {
-          address_prefixes    = static_vnet_route.value.address_prefixes
-          name                = static_vnet_route.value.name
-          next_hop_ip_address = static_vnet_route.value.next_hop_ip_address
-        }
-      }
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
     }
   }
+}
+
+moved {
+  from = azurerm_virtual_hub_connection.hub_connection
+  to   = azapi_resource.this
 }

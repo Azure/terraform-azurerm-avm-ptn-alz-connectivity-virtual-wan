@@ -2,6 +2,10 @@ terraform {
   required_version = ">= 1.12, < 2.0"
 
   required_providers {
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.12"
+    }
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.21"
@@ -13,17 +17,17 @@ provider "azurerm" {
   features {}
 }
 
-data "azurerm_client_config" "current" {}
+data "azapi_client_config" "current" {}
 
 module "config" {
   source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v12.0.0"
 
   custom_replacements             = var.custom_replacements
   starter_locations               = var.starter_locations
-  subscription_id_connectivity    = data.azurerm_client_config.current.subscription_id
-  subscription_id_identity        = data.azurerm_client_config.current.subscription_id
-  subscription_id_management      = data.azurerm_client_config.current.subscription_id
-  subscription_id_security        = data.azurerm_client_config.current.subscription_id
+  subscription_id_connectivity    = data.azapi_client_config.current.subscription_id
+  subscription_id_identity        = data.azapi_client_config.current.subscription_id
+  subscription_id_management      = data.azapi_client_config.current.subscription_id
+  subscription_id_security        = data.azapi_client_config.current.subscription_id
   connectivity_resource_groups    = var.connectivity_resource_groups
   connectivity_tags               = var.connectivity_tags
   management_group_settings       = var.management_group_settings

@@ -73,8 +73,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -126,9 +124,8 @@ run "unfiltered_regions_with_telemetry_disabled" {
     error_message = "The real regions utility must retain recommended and non-recommended regions, preserve zones, and normalize missing zones to an empty list."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -150,8 +147,7 @@ run "unfiltered_regions_with_telemetry_enabled" {
     error_message = "Enabling telemetry must keep the regions lookup valid with its required location input and preserve the same unfiltered zone results."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

@@ -9,6 +9,10 @@ terraform {
   required_version = ">= 1.12, < 2.0"
 
   required_providers {
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.12"
+    }
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.21"
@@ -20,17 +24,17 @@ provider "azurerm" {
   features {}
 }
 
-data "azurerm_client_config" "current" {}
+data "azapi_client_config" "current" {}
 
 module "config" {
   source = "github.com/Azure/alz-terraform-accelerator//templates/platform_landing_zone/modules/config-templating?ref=v12.0.0"
 
   custom_replacements             = var.custom_replacements
   starter_locations               = var.starter_locations
-  subscription_id_connectivity    = data.azurerm_client_config.current.subscription_id
-  subscription_id_identity        = data.azurerm_client_config.current.subscription_id
-  subscription_id_management      = data.azurerm_client_config.current.subscription_id
-  subscription_id_security        = data.azurerm_client_config.current.subscription_id
+  subscription_id_connectivity    = data.azapi_client_config.current.subscription_id
+  subscription_id_identity        = data.azapi_client_config.current.subscription_id
+  subscription_id_management      = data.azapi_client_config.current.subscription_id
+  subscription_id_security        = data.azapi_client_config.current.subscription_id
   connectivity_resource_groups    = var.connectivity_resource_groups
   connectivity_tags               = var.connectivity_tags
   management_group_settings       = var.management_group_settings
@@ -80,13 +84,15 @@ The following requirements are needed by this module:
 
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.12, < 2.0)
 
+- <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
+
 - <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.21)
 
 ## Resources
 
 The following resources are used by this module:
 
-- [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) (data source)
+- [azapi_client_config.current](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) (data source)
 
 <!-- markdownlint-disable MD013 -->
 ## Required Inputs

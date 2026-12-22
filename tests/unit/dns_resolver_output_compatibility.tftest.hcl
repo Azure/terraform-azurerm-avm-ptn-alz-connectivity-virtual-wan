@@ -6,12 +6,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {
-  mock_data "azurerm_client_config" {
-    defaults = { subscription_id = "00000000-0000-0000-0000-000000000001" }
-  }
-}
-
 mock_provider "random" {}
 
 override_module {
@@ -153,9 +147,8 @@ run "legacy_output_values_are_available_in_plan" {
     error_message = "Resolver resource outputs must keep the legacy attribute sets and unset timeout blocks."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -171,9 +164,8 @@ run "legacy_configured_fields_known_on_fresh_plan" {
     error_message = "Configured legacy endpoint values must be known on a fresh plan."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -237,9 +229,8 @@ run "legacy_resource_tags_and_outputs_with_real_child" {
     error_message = "The real child output must project configured endpoint IDs and actual inbound IPs."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -256,8 +247,7 @@ run "legacy_fields_remain_available_after_apply" {
     error_message = "Legacy configured fields and existing outbound endpoint IDs must remain available during later plans."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

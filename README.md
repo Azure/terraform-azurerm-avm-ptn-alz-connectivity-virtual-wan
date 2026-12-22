@@ -37,7 +37,7 @@ Keys must be stable and known at plan time; public IP resource IDs and the hub I
 | Nonempty | Positive count | Rejected: modes cannot be mixed |
 | Empty | `"0"` | Rejected: not a no-public-IP mode |
 
-`vhub_public_ip_count` retains its published string type. Negative, fractional and nonnumeric counts are rejected. Existing managed firewalls stay on their original AzureRM 4 resource and diagnostic-setting addresses, including the historical moved-block chain. Their count increases/decreases continue to use AzureRM's retained-address behavior; they do not migrate provider or require user state commands. The module automatically records each firewall's original mode in a state-only `terraform_data` resource.
+`vhub_public_ip_count` retains its published string type. Negative, fractional and nonnumeric counts are rejected. Existing managed firewalls and their diagnostic settings move from `azurerm_firewall` and `azurerm_monitor_diagnostic_setting` to AzAPI resources through `moved` blocks in the module, so no state commands are needed. A change to `vhub_public_ip_count` is sent as `properties.hubIPAddresses.publicIPs.count` on the firewall. The module automatically records each firewall's original mode in a state-only `terraform_data` resource.
 
 Customer mode requires a Standard or Premium firewall, a Standard hub, and Standard/Regional static IPv4 public IPs in the same subscription and region. An IP must be unassociated or already associated with this exact firewall. The module reads, but does not own or delete, supplied IP resources. Existing firewall policy references, including `firewall_policy.base_policy_id`, and the original firewall output shapes are preserved. Public-IP outputs contain address strings, not resource IDs.
 
@@ -81,8 +81,6 @@ The following requirements are needed by this module:
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.0)
-
 ## Resources
 
 The following resources are used by this module:
@@ -90,7 +88,6 @@ The following resources are used by this module:
 - [azapi_resource.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/resources/resource) (resource)
 - [terraform_data.telemetry](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) (resource)
 - [azapi_client_config.telemetry](https://registry.terraform.io/providers/Azure/azapi/latest/docs/data-sources/client_config) (data source)
-- [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) (data source)
 
 <!-- markdownlint-disable MD013 -->
 ## Required Inputs
@@ -177,10 +174,12 @@ Default: `true`
 
 Description: (Optional) Body property paths on the resources this module creates through the `azapi` provider that the provider stops reconciling after creation, so an out-of-band controller such as Azure Virtual Network Manager or an Azure Policy `DeployIfNotExists` assignment can own them without producing perpetual drift. Paths use dot notation.
 
-- `virtual_hubs_firewalls` - (Optional) Ignored body paths for the firewall of every secured hub. The paths that carry the firewall's IP configuration and its hub association cannot be ignored, because the module reconciles them. Default `[]`.
-- `virtual_hubs_firewalls_diagnostic_settings` - (Optional) Ignored body paths for the diagnostic settings of every secured hub firewall. Default `[]`.
-- `virtual_hubs_route_maps` - (Optional) An object with the following field:
-  - `virtual_hubs_route_maps` - (Optional) Ignored body paths applied to every route map in `route_maps`. Default `[]`.
+- `virtual_hubs_firewalls` - (Optional, deprecated) Alias kept for callers of v0.18.0. Merged into `network_virtual_wans.network_azure_firewalls.network_azure_firewalls`. Default `[]`.
+- `virtual_hubs_firewalls_diagnostic_settings` - (Optional, deprecated) Alias kept for callers of v0.18.0. Merged into `network_virtual_wans.network_azure_firewalls.insights_diagnostic_settings`. Default `[]`.
+- `virtual_hubs_route_maps` - (Optional, deprecated) Alias kept for callers of v0.18.0, same shape. Merged into `network_virtual_hubs_route_maps`. Default `[]`.
+- `network_virtual_hubs_route_maps` - (Optional) An object with the following field:
+  - `network_virtual_hubs_route_maps` - (Optional) Ignored body paths applied to every route map in `route_maps`. Default `[]`.
+- `network_virtual_wans` - (Optional) Ignored body paths for everything below the Virtual WAN submodule. One key per resource type it declares itself (`network_p2s_vpn_gateways`, `network_virtual_hubs_bgp_connections`, `network_virtual_hubs_hub_route_tables`, `network_virtual_hubs_routing_intent`, `network_virtual_wans`, `network_vpn_server_configurations`, `resources_resource_groups`), plus one nested object per submodule it calls (`network_azure_firewalls`, `network_express_route_gateways`, `network_express_route_gateways_express_route_connections`, `network_virtual_hubs`, `network_virtual_hubs_hub_virtual_network_connections`, `network_vpn_gateways`, `network_vpn_gateways_vpn_connections`, `network_vpn_sites`). Every leaf defaults to `[]`.
 - `virtual_networks` - (Optional) Ignored body paths for the sidecar virtual network of every hub, for example `["tags"]` when Azure Policy applies tags out-of-band. Default `[]`.
 - `virtual_networks_subnets` - (Optional) An object with the following field:
   - `virtual_networks_subnets` - (Optional) Ignored body paths applied to every sidecar subnet, for example `["properties.routeTable"]`. A per-subnet `ignore_body_changes` entry in `virtual_hubs.<key>.sidecar_virtual_network.subnets` takes precedence over this shared value. Default `[]`.
@@ -197,6 +196,43 @@ object({
     virtual_hubs_firewalls_diagnostic_settings = optional(list(string), [])
     virtual_hubs_route_maps = optional(object({
       virtual_hubs_route_maps = optional(list(string), [])
+    }), {})
+    network_virtual_hubs_route_maps = optional(object({
+      network_virtual_hubs_route_maps = optional(list(string), [])
+    }), {})
+    network_virtual_wans = optional(object({
+      network_p2s_vpn_gateways              = optional(list(string), [])
+      network_virtual_hubs_bgp_connections  = optional(list(string), [])
+      network_virtual_hubs_hub_route_tables = optional(list(string), [])
+      network_virtual_hubs_routing_intent   = optional(list(string), [])
+      network_virtual_wans                  = optional(list(string), [])
+      network_vpn_server_configurations     = optional(list(string), [])
+      resources_resource_groups             = optional(list(string), [])
+      network_azure_firewalls = optional(object({
+        insights_diagnostic_settings = optional(list(string), [])
+        network_azure_firewalls      = optional(list(string), [])
+      }), {})
+      network_express_route_gateways = optional(object({
+        network_express_route_gateways = optional(list(string), [])
+      }), {})
+      network_express_route_gateways_express_route_connections = optional(object({
+        network_express_route_gateways_express_route_connections = optional(list(string), [])
+      }), {})
+      network_virtual_hubs = optional(object({
+        network_virtual_hubs = optional(list(string), [])
+      }), {})
+      network_virtual_hubs_hub_virtual_network_connections = optional(object({
+        network_virtual_hubs_hub_virtual_network_connections = optional(list(string), [])
+      }), {})
+      network_vpn_gateways = optional(object({
+        network_vpn_gateways = optional(list(string), [])
+      }), {})
+      network_vpn_gateways_vpn_connections = optional(object({
+        network_vpn_gateways_vpn_connections = optional(list(string), [])
+      }), {})
+      network_vpn_sites = optional(object({
+        network_vpn_sites = optional(list(string), [])
+      }), {})
     }), {})
     virtual_networks = optional(list(string), [])
     virtual_networks_subnets = optional(object({
@@ -227,27 +263,58 @@ Default: `""`
 
 ### <a name="input_resource_types"></a> [resource\_types](#input\_resource\_types)
 
-Description: AzAPI resource-type overrides for firewalls. Omitted versions use the owning submodule's defaults.
+Description: (Optional) The Azure resource type and API version used for each resource this module creates through the `azapi` provider, in `Namespace/type@apiVersion` form. TFFR6 (Severity-MUST) requires the input; this module declares no `azapi` resources of its own, so every key here is a pass-through to a module it calls.
 
-- `network_virtual_wans` - Virtual WAN submodule resource types.
-- `network_virtual_wans.network_azure_firewalls` - Firewall submodule resource types.
-- `network_virtual_wans.network_azure_firewalls.network_azure_firewalls` - Firewall and inventory API.
-- `network_virtual_wans.network_azure_firewalls.network_public_ip_addresses` - Caller-owned public IP read API.
-- `network_virtual_wans.network_azure_firewalls.network_virtual_hubs` - Secured hub read API.
-- `network_virtual_wans.network_azure_firewalls.network_virtual_wans` - Secured hub's parent Virtual WAN read API.
-- `network_virtual_wans.network_azure_firewalls.insights_diagnostic_settings` - Firewall diagnostic settings API.
+- `network_virtual_hubs_route_maps` - (Optional) An object with the following field:
+  - `network_virtual_hubs_route_maps` - (Optional) The type and API version of every route map in `route_maps`.
+- `network_virtual_wans` - (Optional) Types for everything below the Virtual WAN submodule. One key per resource type it declares itself (`network_p2s_vpn_gateways`, `network_virtual_hubs_bgp_connections`, `network_virtual_hubs_hub_route_tables`, `network_virtual_hubs_routing_intent`, `network_virtual_wans`, `network_vpn_server_configurations`, `resources_resource_groups`), plus one nested object per submodule it calls (`network_azure_firewalls`, `network_express_route_gateways`, `network_express_route_gateways_express_route_connections`, `network_virtual_hubs`, `network_virtual_hubs_hub_virtual_network_connections`, `network_vpn_gateways`, `network_vpn_gateways_vpn_connections`, `network_vpn_sites`).
+
+🔴 EVERY LEAF IS `optional(string)` WITH NO DEFAULT, on purpose. The module that declares a resource stays the single source of truth for that resource's API version, so this input cannot drift out of step with it. A leaf left unset arrives at the declaring module as a null and Terraform substitutes that module's own declared default -- MEASURED on Terraform 1.16.2 -- which is what makes adding this variable behaviour-neutral: with it unset, the plan is unchanged.
+
+🔴 Changing a type on an EXISTING deployment is a breaking change, not a routine bump. `type` is not a replacement trigger on `azapi_resource` (v2.12.0 `azapi_resource.go` L206-212 declares no `RequiresReplace`) and carries no `skip_on:"update"` tag, so a changed value drags a create-only full writer into a full PUT of its stale `state.body`. Plan it, read it, and do not apply it casually.
 
 Type:
 
 ```hcl
 object({
+    network_virtual_hubs_route_maps = optional(object({
+      network_virtual_hubs_route_maps = optional(string)
+    }), {})
     network_virtual_wans = optional(object({
+      network_p2s_vpn_gateways              = optional(string)
+      network_virtual_hubs_bgp_connections  = optional(string)
+      network_virtual_hubs_hub_route_tables = optional(string)
+      network_virtual_hubs_routing_intent   = optional(string)
+      network_virtual_wans                  = optional(string)
+      network_vpn_server_configurations     = optional(string)
+      resources_resource_groups             = optional(string)
       network_azure_firewalls = optional(object({
+        insights_diagnostic_settings = optional(string)
         network_azure_firewalls      = optional(string)
         network_public_ip_addresses  = optional(string)
         network_virtual_hubs         = optional(string)
         network_virtual_wans         = optional(string)
-        insights_diagnostic_settings = optional(string)
+      }), {})
+      network_express_route_gateways = optional(object({
+        network_express_route_gateways = optional(string)
+      }), {})
+      network_express_route_gateways_express_route_connections = optional(object({
+        network_express_route_gateways_express_route_connections = optional(string)
+      }), {})
+      network_virtual_hubs = optional(object({
+        network_virtual_hubs = optional(string)
+      }), {})
+      network_virtual_hubs_hub_virtual_network_connections = optional(object({
+        network_virtual_hubs_hub_virtual_network_connections = optional(string)
+      }), {})
+      network_vpn_gateways = optional(object({
+        network_vpn_gateways = optional(string)
+      }), {})
+      network_vpn_gateways_vpn_connections = optional(object({
+        network_vpn_gateways_vpn_connections = optional(string)
+      }), {})
+      network_vpn_sites = optional(object({
+        network_vpn_sites = optional(string)
       }), {})
     }), {})
   })
@@ -257,20 +324,17 @@ Default: `{}`
 
 ### <a name="input_retry"></a> [retry](#input\_retry)
 
-Description: Retry configuration for the resource operations
+Description: (Optional) Retry configuration for the AzAPI resource operations. The module passes it to the Virtual WAN submodule, the sidecar virtual networks and the route maps. The firewall policies do not receive it and keep the retry default of the firewall policy module.
+
+Any attribute left unset keeps the default of the module that receives it. The sidecar virtual networks and the route maps retry on `ReferencedResourceNotProvisioned`, `UpdateGatewayInProgress`, `CannotDeleteVirtualHubWhenItIsInUse` and `InUseVirtualWanCannotBeDeleted`, every 10 seconds up to 180 seconds (see `locals.retry.tf`). The Virtual WAN submodule and its children keep their own per-resource defaults. An attribute you set applies to every resource that receives this input.
 
 Type:
 
 ```hcl
 object({
-    error_message_regex = optional(list(string), [
-      "ReferencedResourceNotProvisioned",
-      "UpdateGatewayInProgress",
-      "CannotDeleteVirtualHubWhenItIsInUse",
-      "InUseVirtualWanCannotBeDeleted"
-    ])
-    interval_seconds     = optional(number, 10)
-    max_interval_seconds = optional(number, 180)
+    error_message_regex  = optional(list(string))
+    interval_seconds     = optional(number)
+    max_interval_seconds = optional(number)
   })
 ```
 
@@ -340,16 +404,18 @@ Default: `null`
 
 ### <a name="input_timeouts"></a> [timeouts](#input\_timeouts)
 
-Description: Timeouts for the resource operations
+Description: (Optional) Timeouts for the resource operations of the Virtual WAN submodule and its children, the sidecar virtual networks, the route maps and the firewall policies. The other modules this module calls, such as the DNS resolvers, the DDoS protection plan, the private DNS zones and the bastion hosts, keep their own timeouts.
+
+Any attribute left unset keeps the default of the resource that receives it. The sidecar virtual networks, the route maps and the firewall policies default to create 60m, read 5m, update 60m, delete 60m (see `locals.timeouts.tf`). The Virtual WAN submodule and its children fall back per resource to the timeout of the `azurerm` resource each replaced, for example 90m for a firewall create, update and delete. An attribute you set applies to every resource that receives this input.
 
 Type:
 
 ```hcl
 object({
-    create = optional(string, "60m")
-    read   = optional(string, "5m")
-    update = optional(string, "60m")
-    delete = optional(string, "60m")
+    create = optional(string)
+    read   = optional(string)
+    update = optional(string)
+    delete = optional(string)
   })
 ```
 
@@ -1516,7 +1582,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-bastionhost/azurerm
 
-Version: 0.10.0
+Version: 0.11.0
 
 ### <a name="module_bastion_public_ip"></a> [bastion\_public\_ip](#module\_bastion\_public\_ip)
 

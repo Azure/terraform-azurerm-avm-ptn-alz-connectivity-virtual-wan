@@ -24,8 +24,3 @@ module "firewalls" {
   retry               = var.retry
   timeouts            = var.timeouts
 }
-
-moved {
-  from = azurerm_firewall.fw
-  to   = module.firewalls.azurerm_firewall.fw
-}

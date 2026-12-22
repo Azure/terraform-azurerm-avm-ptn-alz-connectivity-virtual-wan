@@ -3,8 +3,12 @@
 module "virtual_network_connections" {
   source = "../virtual-network-connection"
 
-  enable_telemetry = var.enable_telemetry
-  location         = var.location
+  enable_telemetry    = var.enable_telemetry
+  ignore_body_changes = var.ignore_body_changes.network_virtual_hubs_hub_virtual_network_connections
+  location            = var.location
+  resource_types      = var.resource_types.network_virtual_hubs_hub_virtual_network_connections
+  retry               = var.retry
+  timeouts            = var.timeouts
   virtual_network_connections = {
     for key, vnet_conn in var.virtual_network_connections : key => {
       name                      = vnet_conn.name
@@ -28,19 +32,37 @@ module "virtual_network_connections" {
 }
 
 # Routing intent
-resource "azurerm_virtual_hub_routing_intent" "routing_intent" {
+resource "azapi_resource" "routing_intent" {
   for_each = local.routing_intents != null ? local.routing_intents : {}
 
-  name           = each.value.name
-  virtual_hub_id = module.virtual_hubs.resource_object[each.value.virtual_hub_key].id
-
-  dynamic "routing_policy" {
-    for_each = each.value.routing_policies
-
-    content {
-      destinations = routing_policy.value.destinations
-      name         = routing_policy.value.name
-      next_hop     = module.firewalls.resource_object[routing_policy.value.next_hop_firewall_key].id
+  name      = each.value.name
+  parent_id = module.virtual_hubs.resource_object[each.value.virtual_hub_key].id
+  type      = var.resource_types.network_virtual_hubs_routing_intent
+  body = {
+    properties = {
+      routingPolicies = [
+        for routing_policy in each.value.routing_policies : {
+          destinations = routing_policy.destinations
+          name         = routing_policy.name
+          nextHop      = module.firewalls.resource_object[routing_policy.next_hop_firewall_key].id
+        }
+      ]
     }
   }
+  ignore_body_changes    = length(var.ignore_body_changes.network_virtual_hubs_routing_intent) > 0 ? var.ignore_body_changes.network_virtual_hubs_routing_intent : null
+  ignore_null_property   = true
+  response_export_values = []
+  retry                  = local.retry
+
+  timeouts {
+    create = local.timeouts.network_virtual_hubs_routing_intent.create
+    delete = local.timeouts.network_virtual_hubs_routing_intent.delete
+    read   = local.timeouts.network_virtual_hubs_routing_intent.read
+    update = local.timeouts.network_virtual_hubs_routing_intent.update
+  }
+}
+
+moved {
+  from = azurerm_virtual_hub_routing_intent.routing_intent
+  to   = azapi_resource.routing_intent
 }

@@ -2,6 +2,11 @@
 # Verifies imported sidecar plans omit child collections and retain resource identities.
 
 mock_provider "azapi" {
+  mock_data "azapi_resource_list" {
+    defaults = {
+      output = { value = [] }
+    }
+  }
   mock_resource "azapi_resource" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualNetworks/vnet-sidecar-test"
@@ -14,25 +19,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {
-  mock_resource "azurerm_virtual_wan" {
-    defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualWans/vwan-test"
-    }
-  }
-
-  mock_resource "azurerm_virtual_hub" {
-    defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/vhub-test"
-    }
-  }
-
-  mock_resource "azurerm_virtual_hub_connection" {
-    defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/virtualHubs/vhub-test/hubVirtualNetworkConnections/vnet-side-car-hub1"
-    }
-  }
-}
 
 mock_provider "random" {}
 
@@ -137,9 +123,8 @@ run "first_post_import_plan" {
     error_message = "Adopting the imported state must preserve both VNet and independent subnet identities."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -147,9 +132,8 @@ run "apply_candidate" {
   command   = apply
   state_key = "imported_sidecar"
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -178,9 +162,8 @@ run "unrelated_tag_plan" {
     error_message = "A later tag plan must omit child collections, preserve resource identities, and update the tag."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -198,9 +181,8 @@ run "apply_tag_update" {
     }
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -229,8 +211,7 @@ run "second_plan_is_idempotent" {
     error_message = "Subsequent plans must omit child collections and preserve resource identities and tags."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

@@ -6,8 +6,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -80,9 +78,8 @@ run "root_input_retains_static_vnet_route" {
     error_message = "The root input must retain every static VNet route field when forwarding the connection to the Virtual WAN module."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -108,9 +105,8 @@ run "static_vnet_route_can_be_omitted" {
     error_message = "Connections that omit static_vnet_route must retain their existing routing behavior."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -141,8 +137,7 @@ run "static_vnet_route_optional_field_defaults" {
     error_message = "Omitted static VNet route fields must default to null for name and next hop, and an empty list for address prefixes."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

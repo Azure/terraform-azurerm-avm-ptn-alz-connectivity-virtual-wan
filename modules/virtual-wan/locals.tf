@@ -100,3 +100,30 @@ locals {
     }
   } : null
 }
+
+locals {
+  create_virtual_wan         = var.virtual_wan_id == null
+  effective_virtual_wan_id   = local.create_virtual_wan ? azapi_resource.virtual_wan[0].id : var.virtual_wan_id
+  effective_virtual_wan_name = local.create_virtual_wan ? azapi_resource.virtual_wan[0].name : provider::azapi::parse_resource_id("Microsoft.Network/virtualWans", var.virtual_wan_id).name
+  resource_group_name        = var.create_resource_group ? azapi_resource.rg[0].name : var.resource_group_name
+  resource_group_resource_id = var.create_resource_group ? azapi_resource.rg[0].id : "/subscriptions/${data.azapi_client_config.current.subscription_id}/resourceGroups/${var.resource_group_name}"
+}
+
+locals {
+  virtual_hub_route_table_bodies = {
+    for key, value in var.virtual_hub_route_tables : key => {
+      properties = {
+        labels = value.labels != null ? value.labels : []
+        routes = [
+          for route in values(value.routes != null ? value.routes : {}) : {
+            destinations    = route.destinations
+            destinationType = route.destinations_type
+            name            = route.name
+            nextHop         = try(module.virtual_network_connections.resource_object[route.vnet_connection_key].id, route.next_hop)
+            nextHopType     = route.next_hop_type
+          }
+        ]
+      }
+    }
+  }
+}

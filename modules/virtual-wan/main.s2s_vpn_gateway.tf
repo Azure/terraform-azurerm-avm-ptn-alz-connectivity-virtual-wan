@@ -16,13 +16,12 @@ module "vpn_site" {
       tags                = value.tags
     }
   }
-  enable_telemetry = var.enable_telemetry
-  location         = var.location
-}
-
-moved {
-  from = azurerm_vpn_site.vpn_site
-  to   = module.vpn_site.azurerm_vpn_site.vpn_site
+  enable_telemetry    = var.enable_telemetry
+  ignore_body_changes = var.ignore_body_changes.network_vpn_sites
+  location            = var.location
+  resource_types      = var.resource_types.network_vpn_sites
+  retry               = var.retry
+  timeouts            = var.timeouts
 }
 
 # Create a site to site vpn connection between a vpn gateway and a vpn site.
@@ -65,11 +64,10 @@ module "vpn_site_connection" {
     }
 
   }
-  enable_telemetry = var.enable_telemetry
-  location         = var.location
-}
-
-moved {
-  from = azurerm_vpn_gateway_connection.vpn_site_connection
-  to   = module.vpn_site_connection.azurerm_vpn_gateway_connection.vpn_site_connection
+  enable_telemetry    = var.enable_telemetry
+  ignore_body_changes = var.ignore_body_changes.network_vpn_gateways_vpn_connections
+  location            = var.location
+  resource_types      = var.resource_types.network_vpn_gateways_vpn_connections
+  retry               = var.retry
+  timeouts            = var.timeouts
 }

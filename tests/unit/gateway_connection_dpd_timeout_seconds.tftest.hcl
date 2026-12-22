@@ -1,6 +1,4 @@
 # Regression test for Azure/Azure-Landing-Zones#4092.
-# Verifies dpd_timeout_seconds reaches the AzureRM VPN link and remains null
-# when callers omit it.
 
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
@@ -8,9 +6,12 @@ mock_provider "azapi" {
       subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
     }
   }
+  mock_resource "azapi_resource" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/vpnGateways/gateway1/vpnConnections/connection1"
+    }
+  }
 }
-
-mock_provider "azurerm" {}
 
 variables {
   vpn_site_connection = {
@@ -37,8 +38,13 @@ run "dpd_timeout_seconds_reaches_vpn_link" {
   }
 
   assert {
-    condition     = azurerm_vpn_gateway_connection.vpn_site_connection["connection1"].vpn_link[0].dpd_timeout_seconds == 30
-    error_message = "dpd_timeout_seconds was not passed to the azurerm_vpn_gateway_connection VPN link."
+    condition     = azapi_resource.this["connection1"].body.properties.vpnLinkConnections[0].properties.dpdTimeoutSeconds == 30
+    error_message = "dpd_timeout_seconds was not passed to properties.vpnLinkConnections[0].properties.dpdTimeoutSeconds in the AzAPI request body."
+  }
+
+  assert {
+    condition     = output.resource_object["connection1"].link[0].dpd_timeout_seconds == 30
+    error_message = "dpd_timeout_seconds must be readable back from the module's projected link output."
   }
   variables {
     location = "eastus"
@@ -70,7 +76,17 @@ run "omitted_dpd_timeout_seconds_remains_null" {
   }
 
   assert {
-    condition     = azurerm_vpn_gateway_connection.vpn_site_connection["connection1"].vpn_link[0].dpd_timeout_seconds == null
-    error_message = "dpd_timeout_seconds must remain null when callers omit it."
+    condition     = !can(azapi_resource.this["connection1"].body.properties.vpnLinkConnections[0].properties.dpdTimeoutSeconds)
+    error_message = "dpdTimeoutSeconds must be absent from the request body when callers omit dpd_timeout_seconds, not sent as 0 or as an explicit null."
+  }
+
+  assert {
+    condition     = length(azapi_resource.this["connection1"].body.properties.vpnLinkConnections) == 1
+    error_message = "The configured link must still be present in the body; the absence assertion above is only meaningful if it is."
+  }
+
+  assert {
+    condition     = output.resource_object["connection1"].link[0].dpd_timeout_seconds == null
+    error_message = "dpd_timeout_seconds must remain null in the projected link output when callers omit it."
   }
 }

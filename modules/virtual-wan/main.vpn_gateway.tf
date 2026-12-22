@@ -1,8 +1,12 @@
 module "vpn_gateway" {
   source = "../site-to-site-gateway"
 
-  enable_telemetry = var.enable_telemetry
-  location         = var.location
+  enable_telemetry    = var.enable_telemetry
+  ignore_body_changes = var.ignore_body_changes.network_vpn_gateways
+  location            = var.location
+  resource_types      = var.resource_types.network_vpn_gateways
+  retry               = var.retry
+  timeouts            = var.timeouts
   vpn_gateways = {
     for key, value in local.vpn_gateways : key => {
       name                                  = value.name
@@ -16,9 +20,4 @@ module "vpn_gateway" {
       tags                                  = value.tags
     }
   }
-}
-
-moved {
-  from = azurerm_vpn_gateway.vpn_gateway
-  to   = module.vpn_gateway.azurerm_vpn_gateway.vpn_gateway
 }

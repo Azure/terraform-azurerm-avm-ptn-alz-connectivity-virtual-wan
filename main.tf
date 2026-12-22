@@ -18,7 +18,7 @@ module "firewall_policy" {
   firewall_policy_sql_redirect_allowed              = each.value.sql_redirect_allowed
   firewall_policy_threat_intelligence_allowlist     = each.value.threat_intelligence_allowlist
   firewall_policy_threat_intelligence_mode          = each.value.threat_intelligence_mode
-  firewall_policy_timeouts                          = var.timeouts
+  firewall_policy_timeouts                          = local.timeouts
   firewall_policy_tls_certificate                   = each.value.tls_certificate
   resource_group_name                               = each.value.resource_group_name
   tags                                              = each.value.tags
@@ -28,22 +28,17 @@ module "virtual_wan" {
   source = "./modules/virtual-wan"
   count  = local.has_regions ? 1 : 0
 
-  location                       = local.virtual_wan.location
-  resource_group_name            = local.virtual_wan.resource_group_name
-  virtual_wan_name               = local.virtual_wan.name
-  allow_branch_to_branch_traffic = local.virtual_wan.allow_branch_to_branch_traffic
-  bgp_connections                = local.bgp_connections
-  disable_vpn_encryption         = local.virtual_wan.disable_vpn_encryption
-  enable_telemetry               = var.enable_telemetry
-  er_circuit_connections         = local.express_route_circuit_connections
-  expressroute_gateways          = local.virtual_network_gateways_express_route
-  firewalls                      = local.firewalls
-  ignore_body_changes = {
-    network_azure_firewalls = {
-      network_azure_firewalls      = var.ignore_body_changes.virtual_hubs_firewalls
-      insights_diagnostic_settings = var.ignore_body_changes.virtual_hubs_firewalls_diagnostic_settings
-    }
-  }
+  location                              = local.virtual_wan.location
+  resource_group_name                   = local.virtual_wan.resource_group_name
+  virtual_wan_name                      = local.virtual_wan.name
+  allow_branch_to_branch_traffic        = local.virtual_wan.allow_branch_to_branch_traffic
+  bgp_connections                       = local.bgp_connections
+  disable_vpn_encryption                = local.virtual_wan.disable_vpn_encryption
+  enable_telemetry                      = var.enable_telemetry
+  er_circuit_connections                = local.express_route_circuit_connections
+  expressroute_gateways                 = local.virtual_network_gateways_express_route
+  firewalls                             = local.firewalls
+  ignore_body_changes                   = local.ignore_body_changes_virtual_wans
   office365_local_breakout_category     = local.virtual_wan.office365_local_breakout_category
   p2s_gateway_vpn_server_configurations = local.p2s_gateway_vpn_server_configurations
   p2s_gateways                          = local.p2s_gateways
@@ -80,10 +75,10 @@ module "virtual_network_side_car" {
   enable_telemetry     = var.enable_telemetry
   ignore_body_changes  = local.sidecar_virtual_network_ignore_body_changes
   name                 = each.value.name
-  retry                = var.retry
+  retry                = local.retry
   subnets              = local.subnets[each.key]
   tags                 = each.value.tags
-  timeouts             = var.timeouts
+  timeouts             = local.timeouts
 }
 
 module "dns_resolver" {
@@ -93,17 +88,19 @@ module "dns_resolver" {
 
   location                    = each.value.location
   name                        = each.value.name
-  parent_id                   = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
+  parent_id                   = each.value.parent_id
   virtual_network_resource_id = module.virtual_network_side_car[each.key].resource_id
   enable_telemetry            = var.enable_telemetry
   inbound_endpoints = {
     for key, endpoint in each.value.inbound_endpoints : key => merge(endpoint, {
+      subnet_name            = lookup(local.private_dns_resolver_subnet_names[each.key], endpoint.subnet_name, endpoint.subnet_name)
       tags                   = null
       merge_with_module_tags = true
     })
   }
   outbound_endpoints = {
     for key, endpoint in each.value.outbound_endpoints : key => merge(endpoint, {
+      subnet_name            = lookup(local.private_dns_resolver_subnet_names[each.key], endpoint.subnet_name, endpoint.subnet_name)
       tags                   = null
       merge_with_module_tags = true
       forwarding_ruleset = endpoint.forwarding_ruleset == null ? null : {
@@ -116,8 +113,6 @@ module "dns_resolver" {
     })
   }
   tags = each.value.tags
-
-  depends_on = [module.virtual_network_side_car]
 }
 
 module "private_dns_zones" {
@@ -163,7 +158,7 @@ module "ddos_protection_plan" {
 
   location         = local.ddos_protection_plan.location
   name             = local.ddos_protection_plan.name
-  parent_id        = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${local.ddos_protection_plan.resource_group_name}"
+  parent_id        = local.ddos_protection_plan.parent_id
   enable_telemetry = var.enable_telemetry
   tags             = local.ddos_protection_plan.tags
 }
@@ -175,7 +170,7 @@ module "bastion_public_ip" {
 
   location                = each.value.location
   name                    = each.value.name
-  parent_id               = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
+  parent_id               = each.value.parent_id
   allocation_method       = each.value.public_ip_settings.allocation_method
   ddos_protection_mode    = each.value.public_ip_settings.ddos_protection_mode
   ddos_protection_plan_id = each.value.public_ip_settings.ddos_protection_plan_id
@@ -195,12 +190,12 @@ module "bastion_public_ip" {
 
 module "bastion_host" {
   source   = "Azure/avm-res-network-bastionhost/azurerm"
-  version  = "0.10.0"
+  version  = "0.11.0"
   for_each = local.bastion_hosts
 
   location               = each.value.location
   name                   = each.value.name
-  parent_id              = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${each.value.resource_group_name}"
+  parent_id              = each.value.parent_id
   copy_paste_enabled     = each.value.bastion_settings.copy_paste_enabled
   enable_telemetry       = var.enable_telemetry
   file_copy_enabled      = each.value.bastion_settings.file_copy_enabled
@@ -224,11 +219,10 @@ module "route_map" {
   associated_inbound_connections  = each.value.associated_inbound_connections
   associated_outbound_connections = each.value.associated_outbound_connections
   enable_telemetry                = var.enable_telemetry
-  ignore_body_changes             = var.ignore_body_changes.virtual_hubs_route_maps
+  ignore_body_changes             = { network_virtual_hubs_route_maps = local.ignore_body_changes_route_maps }
   location                        = var.location
-  retry                           = var.retry
+  resource_types                  = var.resource_types.network_virtual_hubs_route_maps
+  retry                           = local.retry
   rules                           = each.value.rules
-  timeouts                        = var.timeouts
+  timeouts                        = local.timeouts
 }
-
-data "azurerm_client_config" "current" {}

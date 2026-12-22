@@ -1,46 +1,36 @@
 # Create a vpn site. Sites represent the Physical locations (On-Premises) you wish to connect.
-resource "azurerm_vpn_site" "vpn_site" {
-  for_each = var.vpn_sites != null ? var.vpn_sites : {}
 
-  location            = each.value.location
-  name                = each.value.name
-  resource_group_name = each.value.resource_group_name
-  virtual_wan_id      = each.value.virtual_wan_id
-  address_cidrs       = try(each.value.address_cidrs, null)
-  device_model        = try(each.value.device_model, null)
-  device_vendor       = try(each.value.device_vendor, null)
-  tags                = try(each.value.tags, {})
+resource "azapi_resource" "this" {
+  for_each = local.vpn_sites
 
-  dynamic "link" {
-    for_each = each.value.links != null && length(each.value.links) > 0 ? each.value.links : []
+  location             = each.value.location
+  name                 = each.value.name
+  parent_id            = local.vpn_site_parent_ids[each.key]
+  type                 = var.resource_types.network_vpn_sites
+  body                 = local.vpn_site_bodies[each.key]
+  ignore_body_changes  = length(var.ignore_body_changes.network_vpn_sites) > 0 ? var.ignore_body_changes.network_vpn_sites : null
+  ignore_null_property = true
+  replace_triggers_refs = [
+    "properties.virtualWan.id",
+  ]
+  response_export_values = []
+  retry                  = var.retry
+  # tflint-ignore: avm_azapi_resource_tags_required // per-instance tags are part of the public API
+  tags = try(each.value.tags, {})
 
-    content {
-      name          = link.value.name
-      fqdn          = try(link.value.fqdn, null)
-      ip_address    = try(link.value.ip_address, null)
-      provider_name = try(link.value.provider_name, null)
-      speed_in_mbps = link.value.speed_in_mbps
-
-      dynamic "bgp" {
-        for_each = link.value.bgp != null ? [link.value.bgp] : []
-
-        content {
-          asn             = bgp.value.asn
-          peering_address = bgp.value.peering_address
-        }
-      }
-    }
-  }
-
-  dynamic "o365_policy" {
-    for_each = each.value.o365_policy != null ? [each.value.o365_policy] : []
+  dynamic "timeouts" {
+    for_each = var.timeouts == null ? [] : [local.timeouts]
 
     content {
-      traffic_category {
-        allow_endpoint_enabled    = try(o365_policy.value.traffic_category.allow_endpoint_enabled, null)
-        default_endpoint_enabled  = try(o365_policy.value.traffic_category.default_endpoint_enabled, null)
-        optimize_endpoint_enabled = try(o365_policy.value.traffic_category.optimize_endpoint_enabled, null)
-      }
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
     }
   }
+}
+
+moved {
+  from = azurerm_vpn_site.vpn_site
+  to   = azapi_resource.this
 }

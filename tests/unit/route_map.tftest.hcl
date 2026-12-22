@@ -13,8 +13,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -101,9 +99,8 @@ run "route_map_defaults" {
     error_message = "Route map identity must resolve from the supplied name and virtual hub key."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -112,8 +109,8 @@ run "route_map_accepts_operational_inputs" {
 
   variables {
     ignore_body_changes = {
-      virtual_hubs_route_maps = {
-        virtual_hubs_route_maps = ["properties.rules"]
+      network_virtual_hubs_route_maps = {
+        network_virtual_hubs_route_maps = ["properties.rules"]
       }
     }
     retry = {
@@ -129,9 +126,8 @@ run "route_map_accepts_operational_inputs" {
     error_message = "Supplying the AzAPI operational inputs must not disturb the route map resource."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -140,16 +136,15 @@ run "route_map_ignore_body_changes_rejects_empty_path" {
 
   variables {
     ignore_body_changes = {
-      virtual_hubs_route_maps = {
-        virtual_hubs_route_maps = ["   "]
+      network_virtual_hubs_route_maps = {
+        network_virtual_hubs_route_maps = ["   "]
       }
     }
   }
 
   expect_failures = [var.ignore_body_changes]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

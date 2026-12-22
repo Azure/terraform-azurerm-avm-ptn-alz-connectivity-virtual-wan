@@ -8,9 +8,6 @@ mock_provider "azapi" {
     }
   }
 }
-
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -79,8 +76,7 @@ run "root_input_retains_dpd_timeout_seconds" {
     error_message = "The root vpn_site_connections input discarded dpd_timeout_seconds before forwarding it to the Virtual WAN module."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

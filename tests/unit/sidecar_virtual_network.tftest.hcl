@@ -12,13 +12,9 @@ mock_provider "azapi" {
       subscription_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
     }
   }
-}
-
-mock_provider "azurerm" {
-  mock_data "azurerm_public_ip" {
+  mock_data "azapi_resource" {
     defaults = {
-      id    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Network/publicIPAddresses/pip-bastion"
-      zones = ["1", "2", "3"]
+      output = { zones = ["1", "2", "3"] }
     }
   }
 }
@@ -91,9 +87,8 @@ run "default_sidecar" {
     error_message = "A sidecar without custom, DNS resolver or Bastion subnets must not create subnets."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -134,9 +129,8 @@ run "private_dns_auto_registration" {
     error_message = "The sidecar must have its auto-registration zone and virtual network link."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -206,9 +200,8 @@ run "custom_subnet_contract" {
     error_message = "Subnet outbound access, private network policies and delegation must retain their configured values."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -245,9 +238,8 @@ run "subnet_ignore_body_changes_passthrough" {
     error_message = "An ignored path must be left unmanaged, so no route table may be sent for this subnet."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -285,9 +277,8 @@ run "module_level_ignore_body_changes" {
     error_message = "The shared ignore_body_changes slots must not disturb the virtual network or its subnets."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -304,9 +295,8 @@ run "ignore_body_changes_rejects_empty_path" {
 
   expect_failures = [var.ignore_body_changes]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -386,9 +376,8 @@ run "generated_dns_and_bastion_subnets" {
     error_message = "Subnet resource ID and name outputs consumed by Bastion and DNS resolver must remain compatible."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -428,9 +417,8 @@ run "multiple_sidecars" {
     error_message = "Each sidecar must retain its own module key and connect to the corresponding virtual hub."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -453,8 +441,7 @@ run "sidecar_disabled" {
     error_message = "Disabling the sidecar must not create a VNet or a sidecar connection."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

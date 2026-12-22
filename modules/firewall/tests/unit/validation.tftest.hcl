@@ -5,10 +5,12 @@ mock_provider "azapi" {
     }
   }
 }
-
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
+
+variables {
+  enable_telemetry = false
+  location         = "eastus"
+}
 
 run "reject_zero_without_customer_ips" {
   command = plan
@@ -24,9 +26,8 @@ run "reject_zero_without_customer_ips" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -44,9 +45,8 @@ run "reject_negative_count" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -64,9 +64,8 @@ run "reject_fractional_count" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -84,9 +83,8 @@ run "reject_nonnumeric_count" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -110,9 +108,8 @@ run "reject_positive_count_with_customer_ips" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -145,9 +142,8 @@ run "reject_cross_firewall_ip_reuse" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -174,9 +170,8 @@ run "reject_duplicate_case_insensitive_names" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -199,9 +194,8 @@ run "reject_non_public_ip_resource_id" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -221,9 +215,8 @@ run "reject_null_configuration" {
   }
   expect_failures = [var.firewalls]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -235,8 +228,7 @@ run "reject_ignored_ip_drift" {
   }
   expect_failures = [var.ignore_body_changes]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
